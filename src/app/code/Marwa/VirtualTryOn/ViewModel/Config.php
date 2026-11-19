@@ -3,8 +3,6 @@ declare(strict_types=1);
 
 namespace Marwa\VirtualTryOn\ViewModel;
 
-use Magento\Csp\Model\Collector\DynamicCollector;
-use Magento\Csp\Model\Policy\FetchPolicy;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\Framework\Serialize\Serializer\Json;
@@ -23,8 +21,7 @@ class Config implements ArgumentInterface
         private readonly ScopeConfigInterface $scopeConfig,
         private readonly EncryptorInterface $encryptor,
         private readonly UrlInterface $urlBuilder,
-        private readonly Json $json,
-        private readonly DynamicCollector $cspCollector
+        private readonly Json $json
     ) {
     }
 
@@ -127,10 +124,6 @@ class Config implements ArgumentInterface
      */
     public function getJsConfig(): string
     {
-        if ($this->isLiveEnabled() && $this->getLiveOrigin() !== '') {
-            // The live service is shown in a frame: allow its origin in this page's Content Security Policy.
-            $this->cspCollector->add(new FetchPolicy('frame-src', false, [$this->getLiveOrigin()]));
-        }
         return $this->json->serialize([
             'camera' => [
                 'facingMode' => $this->value('camera/facing_mode') === 'environment' ? 'environment' : 'user',

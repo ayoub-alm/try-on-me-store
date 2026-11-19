@@ -110,7 +110,8 @@ For a SKU the service does not know, the fitting room stays on the camera and sa
 live service replaces the External Try-On API. The camera picture goes straight from the browser to the
 live service; nothing passes through the store.
 
-The origin of the live service is added to the page's Content Security Policy (`frame-src`) automatically.
+The origin of the live service is added to the storefront Content Security Policy (`frame-src`) automatically,
+by `Model/Csp/LiveCollector` (a collector, so it also applies to pages served from the full page cache).
 
 Known limits: the photo button still captures the camera picture, not the dressed video (the service is
 on another origin); the camera is opened twice (fitting room and service), which some phones may refuse.

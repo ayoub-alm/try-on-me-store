@@ -6,4 +6,12 @@
     <type name="Magento\Catalog\Block\Product\Image">
         <plugin name="marwa_virtualtryon_image_badge" type="Marwa\VirtualTryOn\Plugin\ImageBlockPlugin"/>
     </type>
+    <!-- Live try-on service: its origin is allowed in frame-src (also on pages served from the full page cache). -->
+    <type name="Magento\Csp\Model\CompositePolicyCollector">
+        <arguments>
+            <argument name="collectors" xsi:type="array">
+                <item name="marwa_virtualtryon_live" xsi:type="object" sortOrder="50">Marwa\VirtualTryOn\Model\Csp\LiveCollector</item>
+            </argument>
+        </arguments>
+    </type>
 </config>
