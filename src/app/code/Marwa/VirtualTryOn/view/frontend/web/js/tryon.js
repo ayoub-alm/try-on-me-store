@@ -89,7 +89,9 @@ define([], function () {
             if (refs) { // service already loaded: change the item without reloading it
                 frame.contentWindow.postMessage({ source: 'marwa-boutique', ref: sku(product) }, '*');
             } else {
-                frame.src = baseUrl + '/?integre=1&ref=' + encodeURIComponent(sku(product));
+                // The SKU goes in the fragment, not the query: the service page keeps one URL for
+                // every product, so the browser loads it from its cache after the first time.
+                frame.src = baseUrl + '/?integre=1#ref=' + encodeURIComponent(sku(product));
             }
             window.clearTimeout(timer);
             timer = window.setTimeout(function () {
