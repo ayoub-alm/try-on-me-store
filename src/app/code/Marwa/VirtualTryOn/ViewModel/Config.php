@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace Marwa\VirtualTryOn\ViewModel;
 
+use Magento\Csp\Model\Collector\DynamicCollector;
+use Magento\Csp\Model\Policy\FetchPolicy;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\Framework\Serialize\Serializer\Json;
@@ -21,7 +23,8 @@ class Config implements ArgumentInterface
         private readonly ScopeConfigInterface $scopeConfig,
         private readonly EncryptorInterface $encryptor,
         private readonly UrlInterface $urlBuilder,
-        private readonly Json $json
+        private readonly Json $json,
+        private readonly DynamicCollector $cspCollector
     ) {
     }
 
@@ -78,6 +81,18 @@ class Config implements ArgumentInterface
         return str_starts_with($url, 'https://') || str_starts_with($url, 'http://localhost') ? $url : '';
     }
 
+    /**
+     * Origin (scheme://host[:port]) of the live service, for the Content Security Policy.
+     */
+    public function getLiveOrigin(): string
+    {
+        $parts = parse_url($this->getLiveUrl());
+        if (empty($parts['scheme']) || empty($parts['host'])) {
+            return '';
+        }
+        return $parts['scheme'] . '://' . $parts['host'] . (isset($parts['port']) ? ':' . $parts['port'] : '');
+    }
+
     public function isLiveEnabled(): bool
     {
         return $this->isEnabled() && $this->flag('live/enabled') && $this->getLiveUrl() !== '';
@@ -112,6 +127,10 @@ class Config implements ArgumentInterface
      */
     public function getJsConfig(): string
     {
+        if ($this->isLiveEnabled() && $this->getLiveOrigin() !== '') {
+            // The live service is shown in a frame: allow its origin in this page's Content Security Policy.
+            $this->cspCollector->add(new FetchPolicy('frame-src', false, [$this->getLiveOrigin()]));
+        }
         return $this->json->serialize([
             'camera' => [
                 'facingMode' => $this->value('camera/facing_mode') === 'environment' ? 'environment' : 'user',
