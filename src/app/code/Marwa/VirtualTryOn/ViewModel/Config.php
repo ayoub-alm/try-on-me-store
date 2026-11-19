@@ -72,6 +72,17 @@ class Config implements ArgumentInterface
         return str_starts_with($url, 'https://') || str_starts_with($url, 'http://') ? $url : '';
     }
 
+    public function getLiveUrl(): string
+    {
+        $url = rtrim($this->value('live/url'), '/');
+        return str_starts_with($url, 'https://') || str_starts_with($url, 'http://localhost') ? $url : '';
+    }
+
+    public function isLiveEnabled(): bool
+    {
+        return $this->isEnabled() && $this->flag('live/enabled') && $this->getLiveUrl() !== '';
+    }
+
     public function getApiKey(): string
     {
         $key = $this->value('api/api_key');
@@ -113,6 +124,10 @@ class Config implements ArgumentInterface
                 'enabled' => $this->isApiEnabled(),
                 'url' => $this->urlBuilder->getUrl('virtualtryon/tryon/process'),
                 'interval' => $this->getFrameInterval(),
+            ],
+            'live' => [
+                'enabled' => $this->isLiveEnabled(),
+                'url' => $this->getLiveUrl(),
             ],
         ]);
     }

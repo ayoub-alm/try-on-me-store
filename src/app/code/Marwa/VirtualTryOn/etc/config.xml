@@ -24,6 +24,10 @@
                 <interval_ms>1500</interval_ms>
                 <timeout>20</timeout>
             </api>
+            <live>
+                <enabled>0</enabled>
+                <url/>
+            </live>
         </marwa_virtualtryon>
     </default>
 </config>

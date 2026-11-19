@@ -82,6 +82,21 @@
                     <depends><field id="enabled">1</field></depends>
                 </field>
             </group>
+
+            <group id="live" translate="label comment" sortOrder="50" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Live Try-On (streaming)</label>
+                <comment>Shows the live video try-on service inside the fitting room. The shopper's camera is streamed straight to that service; nothing goes through the store. When enabled it replaces the External Try-On API.</comment>
+                <field id="enabled" translate="label" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Enable Live Try-On</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="url" translate="label comment" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Live Service URL</label>
+                    <comment>HTTPS address of the live try-on page, without parameters. The product SKU is added as ?ref=SKU.</comment>
+                    <validate>validate-url</validate>
+                    <depends><field id="enabled">1</field></depends>
+                </field>
+            </group>
         </section>
     </system>
 </config>

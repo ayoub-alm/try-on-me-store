@@ -33,6 +33,126 @@ define([], function () {
     var customProvider = null;
     var instance = null;
 
+    /**
+     * Built-in live provider (streaming try-on service).
+     *
+     * The fitting room keeps its own flow: consent, intro, then the shopper's camera with the framing
+     * guide. Meanwhile the live service loads in a hidden frame; it is shown over the camera, in the same
+     * stage, only when it reports its first dressed image ("direct"). Messages from the service:
+     *   {source: 'marwa-essayage', etat: 'pret', refs: [...]}  page loaded, SKUs it can dress
+     *   {source: 'marwa-essayage', etat: 'direct'}             first dressed image is on screen
+     *   {source: 'marwa-essayage', etat: 'indisponible'}       this SKU is not available yet
+     * and to the service: {source: 'marwa-boutique', ref: 'SKU'} when the shopper picks another item.
+     */
+    var LIVE_REVEAL_FALLBACK_MS = 12000; // show the service anyway if it never says "direct"
+
+    function liveProvider(baseUrl) {
+        var frame = null;
+        var ctx = null;
+        var refs = null;      // SKUs the service can dress (null until it says "pret")
+        var current = null;
+        var timer = null;
+
+        function sku(product) {
+            return product && product.sku ? String(product.sku).toUpperCase() : '';
+        }
+
+        function reveal(on) {
+            window.clearTimeout(timer);
+            if (frame) {
+                frame.classList.toggle('is-ready', !!on);
+            }
+        }
+
+        function unavailable() {
+            reveal(false);
+            ctx.setStatus('Cet article n\'est pas encore disponible en essayage en direct.');
+        }
+
+        function show(product) {
+            current = product;
+            if (!ctx) {
+                return;
+            }
+            if (!product) {
+                reveal(false);
+                ctx.setStatus('Choisissez un article pour l\'essayer.');
+                return;
+            }
+            if (refs && refs.indexOf(sku(product)) === -1) {
+                unavailable();
+                return;
+            }
+            if (!frame.classList.contains('is-ready')) {
+                ctx.setStatus('Préparation de l\'essayage…');
+            }
+            if (refs) { // service already loaded: change the item without reloading it
+                frame.contentWindow.postMessage({ source: 'marwa-boutique', ref: sku(product) }, '*');
+            } else {
+                frame.src = baseUrl + '/?integre=1&ref=' + encodeURIComponent(sku(product));
+            }
+            window.clearTimeout(timer);
+            timer = window.setTimeout(function () {
+                if (frame && current === product) {
+                    ctx.setStatus('');
+                    reveal(true);
+                }
+            }, LIVE_REVEAL_FALLBACK_MS);
+        }
+
+        function onMessage(e) {
+            var d = e.data;
+            if (!frame || e.source !== frame.contentWindow || !d || d.source !== 'marwa-essayage') {
+                return;
+            }
+            if (d.etat === 'pret' && Array.isArray(d.refs)) {
+                refs = d.refs.map(function (r) { return String(r).toUpperCase(); });
+                if (current && refs.indexOf(sku(current)) === -1) {
+                    unavailable();
+                }
+            } else if (d.etat === 'direct') {
+                ctx.setStatus('');
+                reveal(true);
+            } else if (d.etat === 'indisponible') {
+                unavailable();
+            }
+        }
+
+        return {
+            name: 'marwa-live',
+            start: function (context) {
+                ctx = context;
+                refs = null;
+                if (!frame) {
+                    frame = document.createElement('iframe');
+                    frame.className = 'vto-stage__live';
+                    frame.setAttribute('title', 'Essayage en direct');
+                    frame.setAttribute('allow', 'camera; microphone; autoplay; fullscreen');
+                }
+                frame.classList.remove('is-ready');
+                ctx.video.parentNode.insertBefore(frame, ctx.video.nextSibling);
+                window.addEventListener('message', onMessage);
+                show(ctx.product);
+            },
+            productChanged: function (product) {
+                if (frame && frame.parentNode) {
+                    show(product);
+                }
+            },
+            stop: function () {
+                window.clearTimeout(timer);
+                window.removeEventListener('message', onMessage);
+                if (frame && frame.parentNode) {
+                    frame.classList.remove('is-ready');
+                    frame.src = 'about:blank'; // ends the live session, the place is given back at once
+                    frame.parentNode.removeChild(frame);
+                }
+                refs = null;
+                current = null;
+            }
+        };
+    }
+
     function storageGet(key, fallback) {
         try {
             var value = window.localStorage.getItem(key);
@@ -866,6 +986,9 @@ define([], function () {
     return function (config, element) {
         if (!instance) {
             instance = new FittingRoom(config, element);
+            if (!customProvider && config && config.live && config.live.enabled && config.live.url) {
+                customProvider = liveProvider(config.live.url);
+            }
         }
         return instance;
     };

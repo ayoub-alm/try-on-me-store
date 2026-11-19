@@ -84,6 +84,35 @@ require(['Marwa_VirtualTryOn/js/tryon'], function () {
 
 A registered provider replaces the built-in API calls.
 
+### Option 3: live try-on (streaming service)
+
+For a service that returns a live video instead of single images (the "Essayage live" server). Set
+**Live Try-On > Enable = Yes** and **Live Service URL** in the admin, or:
+
+```bash
+bin/magento config:set marwa_virtualtryon/live/enabled 1
+bin/magento config:set marwa_virtualtryon/live/url https://live-service.example.com
+bin/magento cache:flush
+```
+
+The fitting room keeps its usual flow (consent, intro, camera with the framing guide). The service is
+loaded in a hidden frame with `?integre=1&ref=<SKU>` and fades in over the camera, in the same stage, as
+soon as it reports its first dressed image. If it stays silent for 12 seconds it is shown anyway.
+
+| Message | Direction | Meaning |
+|---|---|---|
+| `{source: "marwa-essayage", etat: "pret", refs: [...]}` | service to store | Loaded; SKUs it can dress |
+| `{source: "marwa-essayage", etat: "direct"}` | service to store | First dressed image is on screen |
+| `{source: "marwa-essayage", etat: "indisponible"}` | service to store | This SKU is not available yet |
+| `{source: "marwa-boutique", ref: "<SKU>"}` | store to service | Shopper picked another item (no reload) |
+
+For a SKU the service does not know, the fitting room stays on the camera and says so. When enabled, the
+live service replaces the External Try-On API. The camera picture goes straight from the browser to the
+live service; nothing passes through the store.
+
+Known limits: the photo button still captures the camera picture, not the dressed video (the service is
+on another origin); the camera is opened twice (fitting room and service), which some phones may refuse.
+
 ### JavaScript helpers
 
 ```js
