@@ -42,6 +42,9 @@ define([], function () {
      *   {source: 'marwa-essayage', etat: 'pret', refs: [...]}  page loaded, SKUs it can dress
      *   {source: 'marwa-essayage', etat: 'direct'}             first dressed image is on screen
      *   {source: 'marwa-essayage', etat: 'indisponible'}       this SKU is not available yet
+     *   {source: 'marwa-essayage', etat: 'absent'}             nobody in front of the camera any more:
+     *                                                          the service has stopped, the shopper must
+     *                                                          ask again (button over the camera)
      * and to the service: {source: 'marwa-boutique', ref: 'SKU'} when the shopper picks another item.
      */
     var LIVE_REVEAL_FALLBACK_MS = 12000; // show the service anyway if it never says "direct"
@@ -52,6 +55,33 @@ define([], function () {
         var refs = null;      // SKUs the service can dress (null until it says "pret")
         var current = null;
         var timer = null;
+        var resume = null;    // "Reprendre l'essayage" button, shown after the service reported "absent"
+
+        function hideResume() {
+            if (resume && resume.parentNode) {
+                resume.parentNode.removeChild(resume);
+            }
+        }
+
+        function paused() {
+            reveal(false);
+            refs = null;
+            if (frame) {
+                frame.src = 'about:blank'; // the service already gave its place back; drop the page too
+            }
+            ctx.setStatus('');
+            if (ctx.setGuide) { ctx.setGuide(true); }
+            if (!resume) {
+                resume = document.createElement('button');
+                resume.type = 'button';
+                resume.className = 'vto-stage__resume';
+                resume.textContent = 'Vous êtes sorti du cadre. Reprendre l\u2019essayage';
+                resume.addEventListener('click', function () { show(current); });
+            }
+            if (frame && frame.parentNode && current) {
+                frame.parentNode.appendChild(resume);
+            }
+        }
 
         function sku(product) {
             return product && product.sku ? String(product.sku).toUpperCase() : '';
@@ -74,6 +104,7 @@ define([], function () {
             if (!ctx) {
                 return;
             }
+            hideResume();
             if (!product) {
                 reveal(false);
                 ctx.setStatus('Choisissez un article pour l\'essayer.');
@@ -114,9 +145,12 @@ define([], function () {
                 }
             } else if (d.etat === 'direct') {
                 ctx.setStatus('');
+                if (ctx.setGuide) { ctx.setGuide(false); }
                 reveal(true);
             } else if (d.etat === 'indisponible') {
                 unavailable();
+            } else if (d.etat === 'absent') {
+                paused();
             }
         }
 
@@ -143,6 +177,7 @@ define([], function () {
             },
             stop: function () {
                 window.clearTimeout(timer);
+                hideResume();
                 window.removeEventListener('message', onMessage);
                 if (frame && frame.parentNode) {
                     frame.classList.remove('is-ready');
@@ -211,6 +246,7 @@ define([], function () {
             error: q('error'), errorText: q('error-text'), retry: q('retry'),
             current: q('current'), currentImage: q('current-image'), currentName: q('current-name'),
             tray: q('tray'), trayEmpty: q('tray-empty'), snapshot: q('snapshot'),
+            suggest: q('suggest'), suggestTitle: q('suggest-title'),
             switchBtn: q('switch'), mirrorBtn: q('mirror'), capture: q('capture'), addToCart: q('add-to-cart'),
             intro: q('intro'), introCount: q('intro-count'), introSkip: q('intro-skip'),
             introFrame: q('intro-frame'), introTimer: q('intro-timer'),
@@ -328,6 +364,20 @@ define([], function () {
                 }
             }
         });
+
+        // Suggested products: one click adds the item to the fitting room and tries it.
+        if (this.el.suggest) {
+            this.el.suggest.addEventListener('click', function (e) {
+                var more = e.target.closest('[data-vto-suggest]');
+                var list = self.suggestions();
+                var product = more ? list[Number(more.getAttribute('data-vto-suggest'))] : null;
+                if (product) {
+                    self.addToTray(product);
+                    self.setCurrent(product);
+                    self.setTrayExpanded(false);
+                }
+            });
+        }
 
         // Release the camera when the tab is hidden; resume when visible again.
         document.addEventListener('visibilitychange', function () {
@@ -778,7 +828,9 @@ define([], function () {
                 self.el.result.src = src;
                 self.el.result.hidden = !src;
             },
-            setStatus: function (text) { self.setStatus(text); }
+            setStatus: function (text) { self.setStatus(text); },
+            // Framing guide (silhouette): a provider hides it once its own picture is on screen.
+            setGuide: function (on) { if (on) { self.showGuide(); } else { self.hideGuide(true); } }
         };
     };
 
@@ -952,6 +1004,48 @@ define([], function () {
 
             li.appendChild(pick);
             li.appendChild(remove);
+            list.appendChild(li);
+        });
+        this.renderSuggestions();
+    };
+
+    /** Suggested products from the configuration, minus those already in the fitting room. */
+    FittingRoom.prototype.suggestions = function () {
+        var self = this;
+        var all = (this.config.live && Array.isArray(this.config.live.suggestions)) ? this.config.live.suggestions : [];
+        return all.map(function (p) {
+            return { id: Number(p.id), name: String(p.name || ''), image: String(p.image || ''), sku: String(p.sku || '') };
+        }).filter(function (p) { return p.id && !self.findInTray(p.id); });
+    };
+
+    FittingRoom.prototype.renderSuggestions = function () {
+        var list = this.el.suggest;
+        if (!list) {
+            return;
+        }
+        var items = this.suggestions();
+        list.textContent = '';
+        if (this.el.suggestTitle) {
+            this.el.suggestTitle.hidden = items.length === 0;
+        }
+        items.forEach(function (p, i) {
+            var li = document.createElement('li');
+            li.className = 'vto-tray__item';
+            var pick = document.createElement('button');
+            pick.type = 'button';
+            pick.className = 'vto-tray__pick';
+            pick.setAttribute('data-vto-suggest', String(i));
+            if (p.image) {
+                var img = document.createElement('img');
+                img.src = p.image;
+                img.alt = '';
+                img.loading = 'lazy';
+                pick.appendChild(img);
+            }
+            var name = document.createElement('span');
+            name.textContent = p.name;
+            pick.appendChild(name);
+            li.appendChild(pick);
             list.appendChild(li);
         });
     };

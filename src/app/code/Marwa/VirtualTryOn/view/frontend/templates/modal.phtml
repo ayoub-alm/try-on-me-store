@@ -200,6 +200,10 @@ $corners = '<span class="vto-corner vto-corner--tl"></span><span class="vto-corn
                     <?= $escaper->escapeHtml(__("Touchez le badge « Essayer » sur un article pour l'ajouter à votre cabine.")) ?>
                 </p>
                 <ul class="vto-tray__list" data-role="tray"></ul>
+                <h3 class="vto-tray__title vto-tray__title--more" data-role="suggest-title" hidden>
+                    <?= $escaper->escapeHtml(__('À essayer aussi')) ?>
+                </h3>
+                <ul class="vto-tray__list vto-tray__list--more" data-role="suggest"></ul>
             </aside>
         </div>
     </div>

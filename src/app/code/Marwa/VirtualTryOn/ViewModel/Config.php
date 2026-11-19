@@ -3,6 +3,9 @@ declare(strict_types=1);
 
 namespace Marwa\VirtualTryOn\ViewModel;
 
+use Magento\Catalog\Helper\Image as ImageHelper;
+use Magento\Catalog\Model\Product\Attribute\Source\Status;
+use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\Framework\Serialize\Serializer\Json;
@@ -21,7 +24,9 @@ class Config implements ArgumentInterface
         private readonly ScopeConfigInterface $scopeConfig,
         private readonly EncryptorInterface $encryptor,
         private readonly UrlInterface $urlBuilder,
-        private readonly Json $json
+        private readonly Json $json,
+        private readonly CollectionFactory $productCollectionFactory,
+        private readonly ImageHelper $imageHelper
     ) {
     }
 
@@ -95,6 +100,48 @@ class Config implements ArgumentInterface
         return $this->isEnabled() && $this->flag('live/enabled') && $this->getLiveUrl() !== '';
     }
 
+    /**
+     * Products offered in the fitting room under "À essayer aussi" (SKUs set in the configuration,
+     * in that order): the shopper tries them in one click without going back to the catalogue.
+     *
+     * @return array<int, array{id:int, name:string, image:string, sku:string}>
+     */
+    public function getLiveSuggestions(): array
+    {
+        if (!$this->isLiveEnabled()) {
+            return [];
+        }
+        $skus = array_values(array_unique(array_filter(array_map('trim', explode(',', $this->value('live/suggestions'))))));
+        if (!$skus) {
+            return [];
+        }
+        try {
+            $collection = $this->productCollectionFactory->create();
+            $collection->addAttributeToSelect(['name', 'small_image'])
+                ->addAttributeToFilter('sku', ['in' => $skus])
+                ->addAttributeToFilter('status', Status::STATUS_ENABLED)
+                ->setPageSize(30);
+            $found = [];
+            foreach ($collection as $product) {
+                $found[strtoupper((string)$product->getSku())] = [
+                    'id' => (int)$product->getId(),
+                    'name' => (string)$product->getName(),
+                    'image' => (string)$this->imageHelper->init($product, 'category_page_grid')->getUrl(),
+                    'sku' => (string)$product->getSku(),
+                ];
+            }
+            $list = [];
+            foreach ($skus as $sku) {
+                if (isset($found[strtoupper($sku)])) {
+                    $list[] = $found[strtoupper($sku)];
+                }
+            }
+            return $list;
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
+
     public function getApiKey(): string
     {
         $key = $this->value('api/api_key');
@@ -140,6 +187,7 @@ class Config implements ArgumentInterface
             'live' => [
                 'enabled' => $this->isLiveEnabled(),
                 'url' => $this->getLiveUrl(),
+                'suggestions' => $this->getLiveSuggestions(),
             ],
         ]);
     }

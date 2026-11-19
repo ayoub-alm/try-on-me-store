@@ -96,6 +96,11 @@
                     <validate>validate-url</validate>
                     <depends><field id="enabled">1</field></depends>
                 </field>
+                <field id="suggestions" translate="label comment" type="textarea" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Suggested Products (SKUs)</label>
+                    <comment>Comma-separated SKUs offered inside the fitting room under "À essayer aussi", in this order. Pick the items that look best in the live try-on.</comment>
+                    <depends><field id="enabled">1</field></depends>
+                </field>
             </group>
         </section>
     </system>
