@@ -23,6 +23,11 @@ $corners = '<span class="vto-corner vto-corner--tl"></span><span class="vto-corn
         <header class="vto-modal__head">
             <h2 class="vto-modal__title" id="vto-title"><?= $escaper->escapeHtml($vtoConfig->getFittingRoomLabel()) ?></h2>
             <div class="vto-modal__actions">
+                <button type="button" class="vto-icon-btn" data-role="pose-open"
+                        aria-label="<?= $escaper->escapeHtmlAttr(__('Comment se placer')) ?>"
+                        title="<?= $escaper->escapeHtmlAttr(__('Comment se placer')) ?>">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.6M12 17.1v.2"/></svg>
+                </button>
                 <button type="button" class="vto-icon-btn" data-role="fullscreen" aria-pressed="false"
                         aria-label="<?= $escaper->escapeHtmlAttr(__('Plein écran')) ?>"
                         data-label-enter="<?= $escaper->escapeHtmlAttr(__('Plein écran')) ?>"
@@ -52,6 +57,62 @@ $corners = '<span class="vto-corner vto-corner--tl"></span><span class="vto-corn
                 <div class="vto-guide" data-role="guide" hidden>
                     <div class="vto-guide__frame"><?= /* @noEscape */ $corners . $silhouette ?></div>
                     <p class="vto-guide__text"><?= $escaper->escapeHtml(__('Alignez votre corps sur la silhouette')) ?></p>
+                </div>
+
+                <!-- Posture guide shown before the camera turns on (can be turned off by the shopper) -->
+                <div class="vto-stage__overlay vto-pose" data-role="pose" hidden>
+                    <div class="vto-pose__head">
+                        <h3><?= $escaper->escapeHtml(__('Comment vous placer')) ?></h3>
+                        <p><?= $escaper->escapeHtml(__('Quatre conseils pour un essayage réussi.')) ?></p>
+                    </div>
+                    <ol class="vto-pose__steps">
+                        <li class="vto-pose__step">
+                            <svg viewBox="0 0 64 64" aria-hidden="true">
+                                <rect x="4" y="30" width="11" height="19" rx="2"/><path d="M8 45h3"/>
+                                <g transform="translate(20 4) scale(.75)"><circle cx="32" cy="11" r="5"/><path d="M32 16v19M32 35l-6 20M32 35l6 20M32 21l-7 13M32 21l7 13"/></g>
+                                <path d="M18 58h26M21 55l-3 3 3 3M41 55l3 3-3 3" stroke-dasharray="0"/>
+                                <text class="vto-pose__svg-text" x="31" y="54" text-anchor="middle">2 m</text>
+                            </svg>
+                            <span class="vto-pose__num">01</span>
+                            <span class="vto-pose__title"><?= $escaper->escapeHtml(__('Reculez de 2 mètres')) ?></span>
+                            <p class="vto-pose__text"><?= $escaper->escapeHtml(__('Posez votre téléphone ou votre ordinateur bien stable, à hauteur de taille.')) ?></p>
+                        </li>
+                        <li class="vto-pose__step">
+                            <svg viewBox="0 0 64 64" aria-hidden="true">
+                                <path d="M10 6H4v6M54 6h6v6M10 60H4v-6M54 60h6v-6"/>
+                                <g transform="translate(6 2) scale(.82)"><circle cx="32" cy="11" r="5"/><path d="M32 16v19M32 35l-6 20M32 35l6 20M32 21l-10 13M32 21l10 13"/></g>
+                            </svg>
+                            <span class="vto-pose__num">02</span>
+                            <span class="vto-pose__title"><?= $escaper->escapeHtml(__('Tout le corps dans le cadre')) ?></span>
+                            <p class="vto-pose__text"><?= $escaper->escapeHtml(__('De la tête aux pieds, bien au centre de l\'écran.')) ?></p>
+                        </li>
+                        <li class="vto-pose__step">
+                            <svg viewBox="0 0 64 64" aria-hidden="true">
+                                <circle cx="32" cy="11" r="5"/><path d="M32 16v19M32 35l-6 20M32 35l6 20M32 21l-10 13M32 21l10 13"/>
+                                <path d="M14 30l-4-3M14 30l-5 1M50 30l4-3M50 30l5 1"/>
+                            </svg>
+                            <span class="vto-pose__num">03</span>
+                            <span class="vto-pose__title"><?= $escaper->escapeHtml(__('Face à la caméra')) ?></span>
+                            <p class="vto-pose__text"><?= $escaper->escapeHtml(__('Tenez-vous droite, bras légèrement écartés du corps.')) ?></p>
+                        </li>
+                        <li class="vto-pose__step">
+                            <svg viewBox="0 0 64 64" aria-hidden="true">
+                                <circle cx="12" cy="14" r="5"/><path d="M12 4v2M12 22v2M2 14h2M20 14h2M5 7l1.5 1.5M17.5 19.5L19 21M19 7l-1.5 1.5M6.5 19.5L5 21"/>
+                                <path d="M22 24l8 6M20 30l8 3" stroke-dasharray="2 3"/>
+                                <g transform="translate(14 6) scale(.85)"><circle cx="32" cy="11" r="5"/><path d="M32 16v19M32 35l-6 20M32 35l6 20M32 21l-10 13M32 21l10 13"/></g>
+                            </svg>
+                            <span class="vto-pose__num">04</span>
+                            <span class="vto-pose__title"><?= $escaper->escapeHtml(__('Une bonne lumière')) ?></span>
+                            <p class="vto-pose__text"><?= $escaper->escapeHtml(__('La lumière face à vous, devant un fond uni si possible.')) ?></p>
+                        </li>
+                    </ol>
+                    <div class="vto-pose__foot">
+                        <button type="button" class="vto-btn vto-btn--light" data-role="pose-start"><?= $escaper->escapeHtml(__("C'est parti")) ?></button>
+                        <label class="vto-pose__remember">
+                            <input type="checkbox" data-role="pose-hide">
+                            <span><?= $escaper->escapeHtml(__('Ne plus afficher ce guide')) ?></span>
+                        </label>
+                    </div>
                 </div>
 
                 <!-- Intro animation played before the camera turns on -->
@@ -106,6 +167,15 @@ $corners = '<span class="vto-corner vto-corner--tl"></span><span class="vto-corn
                     <button type="button" class="vto-shutter" data-role="capture" aria-label="<?= $escaper->escapeHtmlAttr(__('Prendre une photo')) ?>"></button>
                     <button type="button" class="vto-round-btn" data-role="mirror" aria-pressed="true" aria-label="<?= $escaper->escapeHtmlAttr(__('Effet miroir')) ?>">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M9 7L4 17h5zM15 7l5 10h-5z"/></svg>
+                    </button>
+                    <button type="button" class="vto-cart-btn" data-role="add-to-cart" disabled
+                            aria-label="<?= $escaper->escapeHtmlAttr(__('Ajouter au panier')) ?>">
+                        <span class="vto-cart-btn__icon" aria-hidden="true">
+                            <svg class="vto-cart-icon" viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2M12 11v6M9 14h6"/></svg>
+                            <svg class="vto-cart-done" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+                        </span>
+                        <span class="vto-cart-btn__label" aria-hidden="true"><?= $escaper->escapeHtml(__('Ajouter au panier')) ?></span>
+                        <span class="vto-cart-btn__done" aria-hidden="true"><?= $escaper->escapeHtml(__('Ajouté')) ?></span>
                     </button>
                 </div>
             </div>

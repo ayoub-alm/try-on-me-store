@@ -22,6 +22,7 @@ define([], function () {
 
     var TRAY_KEY = 'vto_fitting_room';
     var CONSENT_KEY = 'vto_camera_consent';
+    var POSE_KEY = 'vto_pose_guide_hidden';
     var MAX_ITEMS = 12;
     var FRAME_WIDTH = 640;
     var INTRO_DRAW_MS = 1600;   // silhouette drawing before the countdown
@@ -88,10 +89,11 @@ define([], function () {
             error: q('error'), errorText: q('error-text'), retry: q('retry'),
             current: q('current'), currentImage: q('current-image'), currentName: q('current-name'),
             tray: q('tray'), trayEmpty: q('tray-empty'), snapshot: q('snapshot'),
-            switchBtn: q('switch'), mirrorBtn: q('mirror'), capture: q('capture'),
+            switchBtn: q('switch'), mirrorBtn: q('mirror'), capture: q('capture'), addToCart: q('add-to-cart'),
             intro: q('intro'), introCount: q('intro-count'), introSkip: q('intro-skip'),
             introFrame: q('intro-frame'), introTimer: q('intro-timer'),
             guide: q('guide'), guideToggle: q('guide-toggle'), fullscreen: q('fullscreen'),
+            pose: q('pose'), poseStart: q('pose-start'), poseHide: q('pose-hide'), poseOpen: q('pose-open'),
             trayPanel: q('tray-panel'), trayHead: q('tray-head'), trayToggle: q('tray-toggle'), trayCount: q('tray-count')
         };
         this.mobileQuery = window.matchMedia ? window.matchMedia('(max-width: 767px)') : null;
@@ -133,7 +135,16 @@ define([], function () {
         });
         this.el.consentAccept.addEventListener('click', function () {
             storageSet(CONSENT_KEY, true);
+            self.startFlow();
+        });
+        this.el.poseStart.addEventListener('click', function () {
+            storageSet(POSE_KEY, !!self.el.poseHide.checked);
             self.playIntro();
+        });
+        this.el.poseOpen.addEventListener('click', function () {
+            if (storageGet(CONSENT_KEY, false)) {
+                self.showPose();
+            }
         });
         this.el.introSkip.addEventListener('click', function () { self.finishIntro(); });
         this.el.fullscreen.addEventListener('click', function () { self.toggleFullscreen(); });
@@ -180,6 +191,7 @@ define([], function () {
             self.applyMirror();
         });
         this.el.capture.addEventListener('click', function () { self.capture(); });
+        this.el.addToCart.addEventListener('click', function () { self.addToCart(); });
 
         this.el.tray.addEventListener('click', function (e) {
             var remove = e.target.closest('[data-vto-remove]');
@@ -226,15 +238,37 @@ define([], function () {
         this.root.querySelector('[data-vto-close].vto-icon-btn').focus();
 
         if (storageGet(CONSENT_KEY, false)) {
-            this.playIntro();
+            this.startFlow();
         } else {
             this.showPanel('consent');
         }
     };
 
+    // Posture guide first (unless the shopper turned it off), then the intro countdown and the camera.
+    FittingRoom.prototype.startFlow = function () {
+        if (storageGet(POSE_KEY, false)) {
+            this.playIntro();
+        } else {
+            this.showPose();
+        }
+    };
+
+    FittingRoom.prototype.showPose = function () {
+        this.clearIntro();
+        this.el.intro.classList.remove('is-playing', 'is-leaving');
+        this.stopCamera();
+        this.hideGuide(true);
+        this.setStatus('');
+        this.el.poseHide.checked = !!storageGet(POSE_KEY, false);
+        this.showPanel('pose');
+        this.el.pose.scrollTop = 0;
+        this.el.poseStart.focus();
+    };
+
     FittingRoom.prototype.close = function () {
         this.clearIntro();
         this.el.intro.hidden = true;
+        this.el.pose.hidden = true;
         this.el.intro.classList.remove('is-playing', 'is-leaving');
         this.stopCamera();
         this.exitFullscreen();
@@ -248,6 +282,7 @@ define([], function () {
 
     FittingRoom.prototype.showPanel = function (name, message) {
         this.el.consent.hidden = name !== 'consent';
+        this.el.pose.hidden = name !== 'pose';
         this.el.error.hidden = name !== 'error';
         // Keep the intro on screen while it fades out over the starting camera.
         if (!(name === null && this.el.intro.classList.contains('is-leaving'))) {
@@ -518,6 +553,98 @@ define([], function () {
         window.setTimeout(function () { root.classList.remove('vto-flash'); }, 250);
     };
 
+    /* ---------- add to cart ---------- */
+
+    // Short message over the camera; cleared only if nothing replaced it meanwhile.
+    FittingRoom.prototype.flashStatus = function (text, ms) {
+        var self = this;
+        this.setStatus(text);
+        window.clearTimeout(this.flashTimer);
+        this.flashTimer = window.setTimeout(function () {
+            if (self.el.status.textContent === text) {
+                self.setStatus('');
+            }
+        }, ms || 2600);
+    };
+
+    // Replace an outdated saved item (e.g. after a catalog re-import) with the server's data.
+    FittingRoom.prototype.refreshItem = function (oldId, item) {
+        if (!item || !item.id) {
+            return;
+        }
+        var fresh = { id: Number(item.id), name: String(item.name || ''), image: String(item.image || ''), sku: String(item.sku || '') };
+        this.tray = this.tray
+            .map(function (p) { return p.id === oldId ? fresh : p; })
+            .filter(function (p, i, all) {
+                for (var j = 0; j < i; j++) {
+                    if (all[j].id === p.id) { return false; }
+                }
+                return true;
+            });
+        storageSet(TRAY_KEY, this.tray);
+        if (this.current && this.current.id === oldId) {
+            this.current = fresh;
+            this.el.currentImage.src = fresh.image;
+            this.el.currentImage.hidden = !fresh.image;
+            this.el.currentName.textContent = fresh.name;
+        }
+        this.renderTray();
+        this.updateCount();
+    };
+
+    FittingRoom.prototype.addToCart = function () {
+        var self = this;
+        var product = this.current;
+        var btn = this.el.addToCart;
+        if (!product) {
+            this.flashStatus('Choisissez un article à ajouter au panier.');
+            return;
+        }
+        if (this.cartBusy || !this.config.cart || !this.config.cart.url) {
+            return;
+        }
+
+        var body = new FormData();
+        body.append('sku', product.sku || '');
+        body.append('product_id', String(product.id));
+        body.append('form_key', getFormKey());
+
+        this.cartBusy = true;
+        btn.disabled = true;
+        btn.classList.add('is-loading');
+
+        fetch(this.config.cart.url, { method: 'POST', body: body, credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(function (res) { return res.json(); })
+            .then(function (data) {
+                self.refreshItem(product.id, data.item);
+                if (data.success) {
+                    btn.classList.add('is-done');
+                    window.setTimeout(function () { btn.classList.remove('is-done'); }, 1800);
+                    self.flashStatus(data.message || 'Article ajouté au panier.');
+                    // Update the header mini cart without leaving the fitting room.
+                    if (typeof window.require === 'function') {
+                        window.require(['Magento_Customer/js/customer-data'], function (customerData) {
+                            customerData.reload(['cart'], true);
+                        });
+                    }
+                    return;
+                }
+                if (data.redirect) {
+                    window.location.href = data.redirect;
+                    return;
+                }
+                self.flashStatus(data.message || 'Impossible d\'ajouter cet article au panier.', 3500);
+            })
+            .catch(function () {
+                self.flashStatus('Impossible d\'ajouter cet article au panier.', 3500);
+            })
+            .then(function () {
+                self.cartBusy = false;
+                btn.classList.remove('is-loading');
+                btn.disabled = !self.current;
+            });
+    };
+
     /* ---------- try-on engine ---------- */
 
     FittingRoom.prototype.engineContext = function () {
@@ -646,8 +773,15 @@ define([], function () {
     };
 
     FittingRoom.prototype.setCurrent = function (product) {
+        var changed = !!product && (!this.current || this.current.id !== product.id);
         this.current = product;
         this.el.current.hidden = !product;
+        this.el.addToCart.disabled = !product || !!this.cartBusy;
+        if (changed) {
+            this.el.addToCart.classList.remove('is-attention');
+            void this.el.addToCart.offsetWidth;
+            this.el.addToCart.classList.add('is-attention');
+        }
         this.el.result.hidden = true;
         if (product) {
             this.el.currentImage.src = product.image || '';

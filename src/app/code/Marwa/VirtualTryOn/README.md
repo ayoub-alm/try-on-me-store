@@ -8,6 +8,7 @@ Virtual try-on for Magento 2 / Mage-OS. Works like a plug-in: enable or disable 
 - **"Essayer virtuellement" button** on the product page.
 - **"Cabine d'essayage" link** in the theme top bar, with a counter of saved items.
 - **Fitting room window**: live camera (front/back switch, mirror, photo capture), and a tray of the items the shopper wants to try (kept in the browser).
+- **Add to cart from the fitting room**: a black bag button next to the camera controls adds the item being tried on to the cart (`POST /virtualtryon/cart/add`, product found by SKU) and refreshes the header mini cart. Items that need options, such as a size, open their product page.
 - **API proxy** `POST /virtualtryon/tryon/process` that forwards camera frames to an external try-on service. The API key stays on the server.
 
 Today the fitting room only opens the camera. Try-on results appear automatically once an API is connected.

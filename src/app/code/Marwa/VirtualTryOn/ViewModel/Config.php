@@ -106,6 +106,9 @@ class Config implements ArgumentInterface
                 'facingMode' => $this->value('camera/facing_mode') === 'environment' ? 'environment' : 'user',
                 'mirror' => $this->flag('camera/mirror'),
             ],
+            'cart' => [
+                'url' => $this->urlBuilder->getUrl('virtualtryon/cart/add'),
+            ],
             'api' => [
                 'enabled' => $this->isApiEnabled(),
                 'url' => $this->urlBuilder->getUrl('virtualtryon/tryon/process'),

@@ -130,6 +130,66 @@ html.vto-open, html.vto-open body { overflow: hidden; }
 .vto-round-btn:active { transform: scale(.92); }
 .vto-round-btn svg { flex: none; width: 22px !important; height: 22px !important; fill: none; stroke: #000; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .vto-round-btn[aria-pressed="false"] { opacity: .6; }
+/* Add to cart: labelled black pill with a white ring, the main action next to the camera tools */
+.vto-cart-btn {
+    display: inline-flex; align-items: center; gap: 12px; height: 56px; min-width: 0 !important;
+    padding: 0 24px 0 8px !important; border: 2px solid #fff !important; border-radius: 999px;
+    background: #000 !important; color: #fff !important; cursor: pointer; white-space: nowrap;
+    font: 600 13px/1 "Hanken Grotesk", Helvetica, Arial, sans-serif !important; letter-spacing: .12em; text-transform: uppercase;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, .45) !important; transition: transform .15s ease, background-color .2s, opacity .2s;
+}
+.vto-cart-btn:hover { background: #242424 !important; transform: translateY(-1px); }
+.vto-cart-btn:active { transform: scale(.96); }
+.vto-cart-btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.vto-cart-btn__icon {
+    flex: none; width: 40px; height: 40px; border-radius: 50%; background: #fff;
+    display: inline-flex; align-items: center; justify-content: center;
+}
+.vto-cart-btn__icon svg { width: 22px; height: 22px; fill: none; stroke: #000; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.vto-cart-btn .vto-cart-done, .vto-cart-btn__done { display: none; }
+.vto-cart-btn.is-done .vto-cart-icon, .vto-cart-btn.is-done .vto-cart-btn__label { display: none; }
+.vto-cart-btn.is-done .vto-cart-done { display: block; }
+.vto-cart-btn.is-done .vto-cart-btn__done { display: inline; }
+.vto-cart-btn:disabled { opacity: .5; cursor: not-allowed; box-shadow: none !important; transform: none; }
+.vto-cart-btn.is-loading { opacity: .75; cursor: progress; }
+.vto-cart-btn.is-loading .vto-cart-btn__icon { animation: vto-cart-pulse .8s ease-in-out infinite alternate; }
+.vto-cart-btn.is-attention:not(:disabled) { animation: vto-cart-attention 1.1s ease-out 2; }
+@keyframes vto-cart-pulse { from { opacity: .4; } to { opacity: 1; } }
+@keyframes vto-cart-attention {
+    0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, .75), 0 8px 22px rgba(0, 0, 0, .45); }
+    35% { transform: scale(1.06); }
+    100% { box-shadow: 0 0 0 18px rgba(255, 255, 255, 0), 0 8px 22px rgba(0, 0, 0, .45); transform: scale(1); }
+}
+
+/* ---------- Posture guide before the camera ---------- */
+.vto-pose {
+    background: radial-gradient(ellipse at 50% 30%, #2c2c2c 0%, #121212 65%, #0a0a0a 100%);
+    justify-content: safe center; gap: 22px; overflow-y: auto; overscroll-behavior: contain;
+}
+.vto-pose__head { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.vto-pose__steps {
+    list-style: none; margin: 0 !important; padding: 0 !important; width: 100%; max-width: 860px;
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px;
+}
+.vto-pose__step {
+    margin: 0 !important; padding: 20px 14px 18px; display: flex; flex-direction: column; align-items: center; gap: 8px;
+    text-align: center; border: 1px solid rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .04);
+    opacity: 0; animation: vto-rise .5s ease-out forwards;
+}
+.vto-pose__step:nth-child(2) { animation-delay: .1s; }
+.vto-pose__step:nth-child(3) { animation-delay: .2s; }
+.vto-pose__step:nth-child(4) { animation-delay: .3s; }
+.vto-pose__step svg {
+    width: 68px; height: 68px; margin-bottom: 4px; overflow: visible;
+    fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+}
+.vto-pose__svg-text { fill: #fff; stroke: none; font: 600 8px "Hanken Grotesk", Helvetica, Arial, sans-serif; letter-spacing: .04em; }
+.vto-pose__num { color: #8a8a8a; font-size: 11px; letter-spacing: .16em; }
+.vto-pose__title { color: #fff; font-size: 13px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; line-height: 1.3; }
+.vto-stage__overlay p.vto-pose__text { font-size: 12.5px; line-height: 1.45; }
+.vto-pose__foot { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.vto-pose__remember { display: inline-flex; align-items: center; gap: 8px; color: #9a9a9a; font-size: 12px; cursor: pointer; }
+.vto-pose__remember input { margin: 0; width: 16px; height: 16px; accent-color: #fff; cursor: pointer; }
 .vto-shutter {
     width: 66px !important; height: 66px !important; border-radius: 50%; border: 4px solid #fff !important;
     background: rgba(255, 255, 255, .35) !important; cursor: pointer; transition: background .15s, transform .15s;
@@ -286,6 +346,14 @@ html.vto-open, html.vto-open body { overflow: hidden; }
 .vto-tray__remove:hover { color: #000; background: #f3f4f5 !important; }
 
 /* Tablets */
+@media (max-width: 1024px) {
+    .vto-controls { flex-wrap: wrap; row-gap: 12px; }
+    .vto-controls::before { content: ""; order: 0; flex-basis: 100%; height: 0; }
+    .vto-cart-btn { order: -1; }
+    .vto-guide__text { bottom: 160px; }
+    .vto-pose__steps { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 560px; }
+}
+
 @media (min-width: 768px) and (max-width: 1024px) {
     .vto-modal { --vto-tray-w: 240px; }
     .vto-tray { padding: 14px; }
@@ -304,6 +372,14 @@ html.vto-open, html.vto-open body { overflow: hidden; }
     .vto-intro__frame { height: 46vh; }
     .vto-intro__tips, .vto-intro__progress { display: none; }
     .vto-guide__text { bottom: 84px; }
+    .vto-controls { flex-wrap: nowrap; }
+    .vto-controls::before { display: none; }
+    .vto-cart-btn { order: 0; height: 48px; }
+    .vto-pose { justify-content: flex-start; gap: 12px; }
+    .vto-pose__steps { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: none; gap: 8px; }
+    .vto-pose__step { padding: 10px 8px; gap: 4px; }
+    .vto-pose__step svg { width: 44px; height: 44px; }
+    .vto-stage__overlay p.vto-pose__text { font-size: 11px; }
 }
 
 /* ---------- Phones: full screen, camera on top, tray as a bottom sheet ---------- */
@@ -332,7 +408,16 @@ html.vto-open, html.vto-open body { overflow: hidden; }
     .vto-intro__progress { width: 140px; }
 
     .vto-guide__frame { top: 40%; height: 54%; max-width: 84%; }
-    .vto-guide__text { bottom: calc(var(--vto-sheet) + 88px); font-size: 11px; white-space: normal; text-align: center; width: max-content; max-width: 86%; }
+    .vto-cart-btn { height: 50px; font-size: 12px !important; padding-right: 20px !important; }
+    .vto-cart-btn__icon { width: 36px; height: 36px; }
+    .vto-pose { justify-content: flex-start; gap: 14px; }
+    .vto-pose__head h3 { font-size: 17px !important; }
+    .vto-pose__steps { gap: 8px; }
+    .vto-pose__step { padding: 12px 8px; gap: 5px; }
+    .vto-pose__step svg { width: 46px; height: 46px; }
+    .vto-pose__title { font-size: 11px; }
+    .vto-stage__overlay p.vto-pose__text { font-size: 11px; }
+    .vto-guide__text { bottom: calc(var(--vto-sheet) + 152px); font-size: 11px; white-space: normal; text-align: center; width: max-content; max-width: 86%; }
 
     .vto-tray {
         position: absolute; left: 0; right: 0; bottom: 0; z-index: 7;
@@ -386,5 +471,7 @@ html.vto-open, html.vto-open body { overflow: hidden; }
     .vto-intro__timer.is-tick, .vto-intro__timer.is-tick .vto-intro__count { animation: none; }
     .vto-intro.is-leaving, .vto-intro.is-leaving .vto-intro__frame { animation: none; opacity: 0; }
     .vto-guide__frame, .vto-guide__text, .vto-tray__photo { animation: none; }
+    .vto-pose__step { animation: none; opacity: 1; }
+    .vto-cart-btn, .vto-cart-btn.is-attention:not(:disabled), .vto-cart-btn.is-loading .vto-cart-btn__icon { animation: none; transition: none; }
     .vto-guide .vto-silhouette__line { animation: none; opacity: .9; }
 }
