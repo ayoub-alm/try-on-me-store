@@ -4,16 +4,15 @@
 if ($block->getRequest()->getFullActionName() === 'cms_index_index'):
     $shopUrl = $block->getBaseUrl() . '#home-new-arrivals';
     $slides = [
-        ['eyebrow' => __('Nouvelle collection'), 'title' => __('Shoppez les nouveautés')],
-        ['eyebrow' => __('Collection vestes'), 'title' => __('Shoppez les vestes')],
-        ['eyebrow' => __('Collection manteaux'), 'title' => __('Shoppez les manteaux')],
+        ['id' => 'Slide1', 'eyebrow' => __('Collection vestes'), 'title' => __('Shoppez les vestes')],
+        ['id' => 'Slide2', 'eyebrow' => __('Collection manteaux'), 'title' => __('Shoppez les manteaux')],
     ];
 ?>
 <div class="margin_collapsetop"></div>
 <div id="ttr_slideshow_inner">
 <ul>
 <?php foreach ($slides as $i => $slide): ?>
-<li id="Slide<?= (int)$i ?>" class="ttr_slide" data-slideEffect="None">
+<li id="<?= $escaper->escapeHtmlAttr($slide['id']) ?>" class="ttr_slide" data-slideEffect="None">
 <a href="<?= $escaper->escapeUrl($shopUrl) ?>" aria-hidden="true" tabindex="-1"></a>
 <div class="ttr_slideshow_last">
 <div class="ttr_slideshow_element_alignment container" data-begintime="0" data-effect="None" data-easing="linear" data-slide="None" data-duration="0">

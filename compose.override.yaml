@@ -1,0 +1,23 @@
+# Local override: port 6379 is already used by another project's Redis on this machine.
+# Magento reaches Redis through the internal Docker network, so only the host port changes.
+services:
+  redis:
+    ports: !override
+      - "6380:6379"
+
+  # Port 8080 is already used by another project's Keycloak. Full definition so
+  # this file stays valid when compose.dev.yaml is not loaded (--no-dev).
+  phpmyadmin:
+    image: linuxserver/phpmyadmin
+    env_file: env/db.env
+    ports: !override
+      - "8081:80"
+    depends_on:
+      - db
+
+  # Project requirement: PHP 8.1 with Magento 2.4.7 (the version table defaults to 8.3).
+  phpfpm:
+    image: markoshust/magento-php:8.1-fpm-9
+
+  phpfpm-xdebug:
+    image: markoshust/magento-php:8.1-fpm-xdebug-9
