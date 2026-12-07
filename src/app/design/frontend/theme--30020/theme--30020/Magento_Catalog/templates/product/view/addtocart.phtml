@@ -1,47 +1,36 @@
 <?php
 /**
- * Copyright © Magento, Inc. All rights reserved.
- * See COPYING.txt for license details.
+ * Add to cart: one full-width black button, like marwa.com (quantity is 1, changed in the cart).
+ *
+ * @var \Magento\Catalog\Block\Product\View $block
+ * @var \Magento\Framework\Escaper $escaper
  */
-
-/** @var $block \Magento\Catalog\Block\Product\View */
+$product = $block->getProduct();
 ?>
-<?php $_product = $block->getProduct(); ?>
-<?php $buttonTitle = __('Add to Cart'); ?>
-<?php if ($_product->isSaleable()) :?>
-<div class="box-tocart">
-    <div class="fieldset">
-    <div class="control">
-        <?php if ($block->shouldRenderQuantity()) :?>
-        <div class="field qty">
-           <!-- <div class="control">-->
-                <label class="label" for="qty"><span><?= $block->escapeHtml(__('Qty')) ?></span></label>
-                 <div class="col-xl-4 col-lg-4 col-xs-4 col-4">
-                <input type="number"
-                       name="qty"
-                       id="qty"
-                       min="0"
-                       value="<?= $block->getProductDefaultQty() * 1 ?>"
-                       title="<?= $block->escapeHtmlAttr(__('Qty')) ?>"
-                       class="input-text qty"
-                       data-validate="<?= $block->escapeHtml(json_encode($block->getQuantityValidators())) ?>"
-                       />
-                        </div>
-                         </div>
-                           <?php endif; ?>
-         <span class="actions">
-           <!-- <button type="submit"
-                    title="<?= $block->escapeHtmlAttr($buttonTitle) ?>"
-                    class="btn btn-default action primary tocart"
-                    id="product-addtocart-button" disabled>
-                <span><?= $block->escapeHtml($buttonTitle) ?></span>
-            </button>-->
-             <?php include('desc_add_to_cart_button.php') ?>
-            <?= $block->getChildHtml('', true) ?>
-        </span>
-      </div>
-       </div>
+<?php if ($product->isSaleable()): ?>
+    <div class="box-tocart mw-tocart">
+        <div class="fieldset">
+            <?php if ($block->shouldRenderQuantity()): ?>
+                <input type="hidden" name="qty" id="qty" value="<?= (float)($block->getProductDefaultQty() ?: 1) ?>"
+                       data-validate="<?= $escaper->escapeHtmlAttr(json_encode($block->getQuantityValidators())) ?>">
+            <?php endif; ?>
+            <div class="actions">
+                <button type="submit"
+                        title="<?= $escaper->escapeHtmlAttr(__('Ajouter au panier')) ?>"
+                        class="action primary tocart mw-tocart__btn"
+                        id="product-addtocart-button" disabled>
+                    <span><?= $escaper->escapeHtml(__('Ajouter au panier')) ?></span>
+                </button>
+                <?= $block->getChildHtml('', true) ?>
+            </div>
         </div>
+    </div>
+<?php else: ?>
+    <div class="mw-tocart mw-tocart--soldout">
+        <button type="button" class="action primary mw-tocart__btn" disabled>
+            <span><?= $escaper->escapeHtml(__('Épuisé')) ?></span>
+        </button>
+    </div>
 <?php endif; ?>
 <script type="text/x-magento-init">
     {

@@ -1,0 +1,61 @@
+<?php
+/**
+ * "DÉTAILS DE LIVRAISON" (opens a panel) and "AJOUTER À MA LISTE D'ENVIE" under the add to cart button.
+ * The delivery text comes from the CMS block "marwa-delivery-info" when it exists (Content > Blocks),
+ * otherwise from the default below.
+ *
+ * @var \Magento\Wishlist\Block\Catalog\Product\View\AddTo\Wishlist $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+$product = $block->getProduct();
+if (!$product) {
+    return;
+}
+$delivery = '';
+try {
+    $cms = $block->getLayout()->createBlock(\Magento\Cms\Block\Block::class)->setBlockId('marwa-delivery-info');
+    $delivery = trim((string)$cms->toHtml());
+} catch (\Throwable $e) {
+    $delivery = '';
+}
+?>
+<div class="mw-pdp__links">
+    <button type="button" class="mw-pdp__link" data-mw-panel-open="mw-delivery" aria-haspopup="dialog">
+        <?= $escaper->escapeHtml(__('Détails de livraison')) ?>
+    </button>
+    <?php if ($block->isWishListAllowed()): ?>
+        <a href="#" class="mw-pdp__link action towishlist" data-action="add-to-wishlist"
+           data-post='<?= /* @noEscape */ $block->getWishlistParams() ?>'>
+            <?= $escaper->escapeHtml(__('Ajouter à ma liste d\'envie')) ?>
+        </a>
+    <?php endif; ?>
+</div>
+<?php if ($block->isWishListAllowed()): ?>
+<script type="text/x-magento-init">
+    {
+        "body": {
+            "addToWishlist": <?= /* @noEscape */ $block->getWishlistOptionsJson() ?>
+        }
+    }
+</script>
+<?php endif; ?>
+
+<div class="mw-panel" id="mw-delivery" role="dialog" aria-modal="true" aria-labelledby="mw-delivery-title" hidden>
+    <div class="mw-panel__backdrop" data-mw-panel-close></div>
+    <div class="mw-panel__box">
+        <button type="button" class="mw-panel__close" data-mw-panel-close aria-label="<?= $escaper->escapeHtmlAttr(__('Fermer')) ?>"></button>
+        <h2 class="mw-panel__title" id="mw-delivery-title"><?= $escaper->escapeHtml(__('Détails de livraison')) ?></h2>
+        <div class="mw-panel__body">
+            <?php if ($delivery !== ''): ?>
+                <?= /* @noEscape */ $delivery ?>
+            <?php else: ?>
+                <h3><?= $escaper->escapeHtml(__('Livraison')) ?></h3>
+                <p><?= $escaper->escapeHtml(__('Livraison offerte à partir de 500 DHS d\'achat.')) ?></p>
+                <p><?= $escaper->escapeHtml(__('Votre commande est préparée puis confiée au transporteur ; vous êtes contacté(e) avant la livraison.')) ?></p>
+                <h3><?= $escaper->escapeHtml(__('Échanges et retours')) ?></h3>
+                <p><?= $escaper->escapeHtml(__('Un article ne vous convient pas ? Contactez le service client pour organiser un échange ou un retour.')) ?></p>
+                <p><a href="<?= $escaper->escapeUrl($block->getUrl('contact')) ?>"><?= $escaper->escapeHtml(__('Contacter le service client')) ?></a></p>
+            <?php endif; ?>
+        </div>
+    </div>
+</div>

@@ -4,17 +4,35 @@
 $shopUrl = $block->getBaseUrl() . '#home-new-arrivals';
 $img = fn(string $file) => $escaper->escapeUrl($block->getViewFileUrl('images/' . $file));
 ?>
-<section class="mw-editorial">
-    <div class="mw-editorial__media" style="background-image:url('<?= $img('212180605Slide2.jpg') ?>')"></div>
+<section class="mw-editorial zr-editorial">
+    <div class="zr-editorial__frame">
+        <div class="mw-editorial__media" data-zr-parallax style="background-image:url('<?= $img('212180605Slide2.jpg') ?>')"></div>
+    </div>
     <div class="mw-editorial__content">
+        <span class="zr-editorial__kicker"><?= $escaper->escapeHtml(__('Éditorial · N° 26')) ?></span>
         <h2 class="mw-editorial__title">
             <?= $escaper->escapeHtml(__('Des pièces fortes.')) ?><br>
-            <?= $escaper->escapeHtml(__('Des imprimés sublimes.')) ?>
+            <em><?= $escaper->escapeHtml(__('Des imprimés sublimes.')) ?></em>
         </h2>
         <a class="mw-btn mw-btn--outline" href="<?= $escaper->escapeUrl($shopUrl) ?>">
             <?= $escaper->escapeHtml(__('Shoppez les nouveautés')) ?>
         </a>
     </div>
+</section>
+
+<section class="zr-tryon">
+    <span class="zr-tryon__kicker"><?= $escaper->escapeHtml(__('Exclusivité Marwa')) ?></span>
+    <h2 class="zr-tryon__title">
+        <span><?= $escaper->escapeHtml(__('Essayez')) ?></span>
+        <span class="zr-tryon__outline"><?= $escaper->escapeHtml(__('avant')) ?></span>
+        <span><?= $escaper->escapeHtml(__('d\'acheter')) ?></span>
+    </h2>
+    <p class="zr-tryon__text">
+        <?= $escaper->escapeHtml(__('Ajoutez des pièces à votre cabine, ouvrez la caméra et voyez-les sur vous, en direct.')) ?>
+    </p>
+    <button type="button" class="zr-tryon__btn" data-zr-open-fitting>
+        <?= $escaper->escapeHtml(__('Ouvrir la cabine d\'essayage')) ?>
+    </button>
 </section>
 
 <section class="mw-duo">

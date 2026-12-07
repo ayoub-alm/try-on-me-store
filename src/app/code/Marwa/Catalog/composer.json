@@ -1,0 +1,15 @@
+{
+    "name": "marwa/module-catalog",
+    "description": "Marwa catalog: colour / size swatch attributes and the materials text shown on the product page.",
+    "type": "magento2-module",
+    "require": {
+        "php": "~8.1.0||~8.2.0||~8.3.0",
+        "magento/module-catalog": "*",
+        "magento/module-configurable-product": "*",
+        "magento/module-swatches": "*"
+    },
+    "autoload": {
+        "files": ["registration.php"],
+        "psr-4": {"Marwa\\Catalog\\": ""}
+    }
+}

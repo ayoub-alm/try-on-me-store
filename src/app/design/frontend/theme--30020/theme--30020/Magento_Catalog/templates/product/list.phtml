@@ -46,18 +46,24 @@ $_helper = $block->getData('outputHelper');
     ?>
 
     <div class=" products wrapper <?= /* @noEscape */ $viewMode ?> products-<?= /* @noEscape */ $viewMode ?>">
-        <ol class="products items product-items row">
+        <ol class="products items product-items<?= $viewMode === 'grid' ? ' zr-feed' : ' row' ?>">
             <?php /** @var $_product \Magento\Catalog\Model\Product */ ?>
             <?php
             $count = 0;
             $columncount = $block->getColumnCount();
             $tabcolumncount = $block->getTabColumnCount();
             $optionsViewModel = $block->getData('viewModel');
+            // Editorial feed (Zara-style branch): one large product, then two rows of two.
+            $toolbar = $block->getToolbarBlock();
+            $feedOffset = $toolbar ? ((int)$toolbar->getCurrentPage() - 1) * (int)$toolbar->getLimit() : 0;
             foreach ($_productCollection as $_product): ?>
+            <?php $isSolo = false; ?>
             <?php if ($viewMode == 'grid') {
                 $count++;
+                $isSolo = $count % 5 === 1;
+                $isFlip = $isSolo && intdiv($count, 5) % 2 === 1;
                 ?>
-            <div class="post_column col-xl-<?= /* @noEscape */ 12/max((int)$block->getColumnCount(), 1) ?> col-lg-<?= /* @noEscape */ 12/max((int)$block->getColumnCount(), 1) ?> col-md-<?= /* @noEscape */ 12/max((int)$block->getTabColumnCount(), 1) ?> col-sm<?= /* @noEscape */ 12/max((int)$block->getMobColumnCount(), 1) ?> col-<?= /* @noEscape */ 12/max((int)$block->getMobColumnCount(), 1) ?> col-<?= /* @noEscape */ 12/max((int)$block->getMobColumnCount(), 1) ?>">
+            <div class="post_column zr-feed__item zr-feed__item--<?= $isSolo ? 'solo' : 'pair' ?><?= $isFlip ? ' zr-feed__item--flip' : '' ?>">
             <?php } else { ?>
             <div class="post_column col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 col-12">
             <?php } ?>
@@ -89,6 +95,9 @@ $_helper = $block->getData('outputHelper');
                     <div class="product-shop-margin postcontent">
                     <div class="product details product-item-details">
                         <?php $_productNameStripped = $block->stripTags($_product->getName(), null, true); ?>
+                        <?php if ($isSolo): ?>
+                            <span class="zr-feed__index"><?= $escaper->escapeHtml(sprintf('N° %02d', $feedOffset + $count)) ?></span>
+                        <?php endif; ?>
                         <div class="ttr_post_inner_box">
                         <strong class=" ttr_post_title product name product-item-name">
                             <a class="product-item-link "
@@ -100,6 +109,9 @@ $_helper = $block->getData('outputHelper');
                         <div style="clear: both;"></div>
                         <?= $block->getReviewsSummaryHtml($_product, $templateType) ?>
                         <?= /* @noEscape */ $block->getProductPrice($_product) ?>
+                        <?php if ($isSolo): ?>
+                            <a class="zr-feed__more" href="<?= $escaper->escapeUrl($_product->getProductUrl()) ?>"><?= $escaper->escapeHtml(__("Voir l'article")) ?></a>
+                        <?php endif; ?>
 
                         <?= $block->getProductDetailsHtml($_product) ?>
 
@@ -181,7 +193,7 @@ $_helper = $block->getData('outputHelper');
             </li>
             </div></div></article></div>
             <?php
-            if ($viewMode == 'grid') {
+            if ($viewMode == 'grid' && false) { // no clearfix rows inside the CSS grid feed
                 if ($count % max((int)$tabcolumncount, 1) == 0 && $count != 0) {
                     echo "<div style='clear: both;' class=' visible-md-block visible-xs-block d-md-block d-block'></div>";
                 }

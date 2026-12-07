@@ -1,0 +1,53 @@
+<?php
+/**
+ * "De la même famille" feed under the product page.
+ * Same rhythm as the category feed: one large product, then rows of two.
+ *
+ * @var \Marwa\ProductFamily\Block\Family $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+$category = $block->getFamilyCategory();
+if (!$category) {
+    return;
+}
+$items = $block->getItems();
+if (!$items->count()) {
+    return;
+}
+?>
+<section class="zr-family" aria-labelledby="zr-family-title">
+    <div class="zr-family__head">
+        <p class="zr-family__eyebrow"><?= $escaper->escapeHtml(__('De la même famille')) ?></p>
+        <h2 class="zr-family__title" id="zr-family-title"><?= $escaper->escapeHtml($category->getName()) ?></h2>
+        <a class="zr-family__all" href="<?= $escaper->escapeUrl($category->getUrl()) ?>"><?= $escaper->escapeHtml(__('Voir tout')) ?></a>
+    </div>
+    <ol class="zr-feed zr-feed--family">
+        <?php $n = 0; foreach ($items as $product): $n++;
+            $isSolo = $n % 5 === 1;
+            $isFlip = $isSolo && intdiv($n, 5) % 2 === 1;
+            $url = $product->getProductUrl();
+            ?>
+            <li class="zr-feed__item zr-feed__item--<?= $isSolo ? 'solo' : 'pair' ?><?= $isFlip ? ' zr-feed__item--flip' : '' ?>">
+                <div class="product-item-info">
+                    <a class="product photo product-item-photo" href="<?= $escaper->escapeUrl($url) ?>" tabindex="-1">
+                        <?= $block->getImage($product, 'category_page_grid')->toHtml() ?>
+                    </a>
+                    <div class="product-shop">
+                        <div class="product details product-item-details">
+                            <?php if ($isSolo): ?>
+                                <span class="zr-feed__index"><?= $escaper->escapeHtml(sprintf('N° %02d', $n)) ?></span>
+                            <?php endif; ?>
+                            <strong class="product name product-item-name">
+                                <a class="product-item-link" href="<?= $escaper->escapeUrl($url) ?>"><?= $escaper->escapeHtml($product->getName()) ?></a>
+                            </strong>
+                            <?= /* @noEscape */ $block->getProductPrice($product) ?>
+                            <?php if ($isSolo): ?>
+                                <a class="zr-feed__more" href="<?= $escaper->escapeUrl($url) ?>"><?= $escaper->escapeHtml(__("Voir l'article")) ?></a>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                </div>
+            </li>
+        <?php endforeach; ?>
+    </ol>
+</section>

@@ -1,0 +1,13 @@
+{
+    "name": "marwa/module-product-family",
+    "description": "Shows products from the same category (\"De la même famille\") under the product page.",
+    "type": "magento2-module",
+    "require": {
+        "php": "~8.1.0||~8.2.0||~8.3.0||~8.4.0||~8.5.0",
+        "magento/module-catalog": "*"
+    },
+    "autoload": {
+        "files": ["registration.php"],
+        "psr-4": {"Marwa\\ProductFamily\\": ""}
+    }
+}

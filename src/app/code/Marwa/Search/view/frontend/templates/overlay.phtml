@@ -1,0 +1,85 @@
+<?php
+/**
+ * Search overlay (marwa.com style): big search field, recent searches, popular searches,
+ * recommended products before typing and instant results while typing.
+ * Behaviour: Marwa_Search/js/overlay.js. Data: /marwasearch/ajax/suggest.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ * @var \Marwa\Search\ViewModel\Overlay $viewModel
+ */
+$viewModel = $block->getData('view_model');
+if (!$viewModel || !$viewModel->isEnabled()) {
+    return;
+}
+$terms = $viewModel->getPopularTerms();
+?>
+<div class="mws" id="mw-search" data-mw-search role="dialog" aria-modal="true"
+     aria-label="<?= $escaper->escapeHtmlAttr(__('Rechercher')) ?>" hidden>
+    <div class="mws__backdrop" data-mws-close></div>
+    <div class="mws__panel">
+        <div class="mws__bar">
+            <a class="mws__logo" href="<?= $escaper->escapeUrl($block->getBaseUrl()) ?>">
+                <img src="<?= $escaper->escapeUrl($block->getViewFileUrl('images/logo.png')) ?>"
+                     alt="<?= $escaper->escapeHtmlAttr(__('Marwa - Accueil')) ?>" width="170" height="70">
+            </a>
+            <form class="mws__form" action="<?= $escaper->escapeUrl($viewModel->getResultUrl()) ?>" method="get" role="search">
+                <svg class="mws__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+                <label class="mws__sr" for="mws-input"><?= $escaper->escapeHtml(__('Rechercher un article')) ?></label>
+                <input id="mws-input" class="mws__input" type="search" name="q" autocomplete="off" autocapitalize="off"
+                       spellcheck="false" enterkeyhint="search" maxlength="<?= (int)$viewModel->getMaxQueryLength() ?>"
+                       placeholder="<?= $escaper->escapeHtmlAttr(__('Chercher...')) ?>"
+                       aria-controls="mws-results" aria-describedby="mws-status">
+                <button type="button" class="mws__clear" data-mws-clear hidden>
+                    <span><?= $escaper->escapeHtml(__('Effacer')) ?></span>
+                </button>
+            </form>
+            <button type="button" class="mws__close" data-mws-close aria-label="<?= $escaper->escapeHtmlAttr(__('Fermer la recherche')) ?>"></button>
+        </div>
+
+        <div class="mws__recent" data-mws-recent hidden>
+            <span class="mws__recent-label"><?= $escaper->escapeHtml(__('Dernières recherches :')) ?></span>
+            <ul class="mws__chips" data-mws-chips></ul>
+            <button type="button" class="mws__recent-clear" data-mws-recent-clear><?= $escaper->escapeHtml(__('Supprimer tout')) ?></button>
+        </div>
+
+        <div class="mws__body">
+            <aside class="mws__side">
+                <div class="mws__suggest" data-mws-suggest hidden>
+                    <h2 class="mws__h"><?= $escaper->escapeHtml(__('Catégories')) ?></h2>
+                    <ul class="mws__terms" data-mws-suggest-list></ul>
+                </div>
+                <?php if ($terms): ?>
+                    <div class="mws__popular">
+                        <h2 class="mws__h"><?= $escaper->escapeHtml(__('Recherches populaires')) ?></h2>
+                        <ul class="mws__terms">
+                            <?php foreach ($terms as $term): ?>
+                                <li><a href="<?= $escaper->escapeUrl($viewModel->getTermUrl($term)) ?>"
+                                       data-mws-term="<?= $escaper->escapeHtmlAttr($term) ?>"><?= $escaper->escapeHtml($term) ?></a></li>
+                            <?php endforeach; ?>
+                        </ul>
+                    </div>
+                <?php endif; ?>
+            </aside>
+            <section class="mws__main" id="mws-results">
+                <div class="mws__head">
+                    <h2 class="mws__h" data-mws-title><?= $escaper->escapeHtml(__('Produits recommandés')) ?></h2>
+                    <a class="mws__all" data-mws-all href="#" hidden></a>
+                </div>
+                <p class="mws__status" id="mws-status" data-mws-status role="status" aria-live="polite"></p>
+                <div class="mws__track-wrap">
+                    <button type="button" class="mws__arrow mws__arrow--prev" data-mws-prev aria-label="<?= $escaper->escapeHtmlAttr(__('Produits précédents')) ?>" hidden></button>
+                    <ul class="mws__track" data-mws-track></ul>
+                    <button type="button" class="mws__arrow mws__arrow--next" data-mws-next aria-label="<?= $escaper->escapeHtmlAttr(__('Produits suivants')) ?>" hidden></button>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+<script type="text/x-magento-init">
+    {
+        "[data-mw-search]": {
+            "Marwa_Search/js/overlay": <?= /* @noEscape */ $viewModel->getJsConfig() ?>
+        }
+    }
+</script>

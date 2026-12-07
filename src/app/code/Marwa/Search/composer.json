@@ -1,0 +1,16 @@
+{
+    "name": "marwa/module-search",
+    "description": "Marwa search overlay: instant product results, recent and popular searches, recommended products.",
+    "type": "magento2-module",
+    "require": {
+        "php": "~8.1.0||~8.2.0||~8.3.0",
+        "magento/module-catalog": "*",
+        "magento/module-catalog-search": "*",
+        "magento/module-search": "*",
+        "marwa/module-virtual-try-on": "*"
+    },
+    "autoload": {
+        "files": ["registration.php"],
+        "psr-4": {"Marwa\\Search\\": ""}
+    }
+}

@@ -16,5 +16,13 @@ var config = {
  'js/html5shiv'
 ,
  'js/totop'
-]
+],
+ // Product page swatches: first colour selected on arrival (marwa.com behaviour)
+ config: {
+  mixins: {
+   'Magento_Swatches/js/swatch-renderer': {
+    'js/swatch-renderer-mixin': true
+   }
+  }
+ }
 };

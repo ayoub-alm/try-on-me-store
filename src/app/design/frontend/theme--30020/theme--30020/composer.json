@@ -2,7 +2,7 @@
 "name": "theme-30020/theme-frontend-theme-30020",
 "description": "Magento 2.4 theme made with TemplateToaster",
 "require": {
-"php": "~8.2.0||~8.3.0||~8.4.0||~8.5.0",
+"php": "~8.1.0||~8.2.0||~8.3.0||~8.4.0||~8.5.0",
 "magento/theme-frontend-blank": "*",
 "magento/framework": "*"
 },

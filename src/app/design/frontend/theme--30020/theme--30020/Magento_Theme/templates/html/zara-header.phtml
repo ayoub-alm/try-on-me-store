@@ -1,0 +1,70 @@
+<?php
+/**
+ * Zara-style header: menu button + large logo on the left, text links on the right.
+ * The theme's own header (#ttr_header) is hidden by css/zara.css; the mini cart and the
+ * "Cabine d'essayage" link are moved here by layout (Magento_Theme/layout/default.xml).
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+$searchUrl = $block->getUrl('catalogsearch/result');
+$fitting = trim((string)$block->getChildHtml('fitting'));
+?>
+<div class="zr-header" data-zr-header>
+    <div class="zr-header__left">
+        <button type="button" class="zr-burger" data-zr-menu-toggle aria-expanded="false" aria-controls="ttr_menu">
+            <span class="zr-burger__lines" aria-hidden="true"><span></span><span></span></span>
+            <span class="zr-sr"><?= $escaper->escapeHtml(__('Menu')) ?></span>
+        </button>
+        <a class="zr-logo" href="<?= $escaper->escapeUrl($block->getBaseUrl()) ?>">
+            <img src="<?= $escaper->escapeUrl($block->getViewFileUrl('images/logo.png')) ?>"
+                 alt="<?= $escaper->escapeHtmlAttr(__('Marwa - Accueil')) ?>" width="170" height="70">
+        </a>
+    </div>
+    <div class="zr-header__right">
+        <form class="zr-search" action="<?= $escaper->escapeUrl($searchUrl) ?>" method="get" role="search">
+            <label class="zr-sr" for="zr-search-q"><?= $escaper->escapeHtml(__('Rechercher')) ?></label>
+            <input id="zr-search-q" data-mw-search-open type="search" name="q" maxlength="128" autocomplete="off"
+                   placeholder="<?= $escaper->escapeHtmlAttr(__('Rechercher')) ?>">
+        </form>
+        <?php if ($fitting !== ''): ?>
+            <div class="zr-fitting"><?= /* @noEscape */ $fitting ?></div>
+        <?php endif; ?>
+        <a class="zr-link zr-link--account" data-zr-account href="<?= $escaper->escapeUrl($block->getUrl('customer/account')) ?>">
+            <?= $escaper->escapeHtml(__('Se connecter')) ?>
+        </a>
+        <a class="zr-link zr-link--help" href="<?= $escaper->escapeUrl($block->getUrl('contact')) ?>">
+            <?= $escaper->escapeHtml(__('Aide')) ?>
+        </a>
+        <div class="zr-bag"><?= $block->getChildHtml('minicart') ?></div>
+    </div>
+</div>
+
+<!-- Moved into the side menu by js/zara.js -->
+<div class="zr-drawer-top" data-zr-drawer-top hidden>
+    <form class="zr-search zr-search--drawer" action="<?= $escaper->escapeUrl($searchUrl) ?>" method="get" role="search">
+        <label class="zr-sr" for="zr-search-drawer"><?= $escaper->escapeHtml(__('Rechercher')) ?></label>
+        <input id="zr-search-drawer" data-mw-search-open type="search" name="q" maxlength="128" autocomplete="off"
+               placeholder="<?= $escaper->escapeHtmlAttr(__('Rechercher')) ?>">
+    </form>
+</div>
+<div class="zr-drawer-bottom" data-zr-drawer-bottom hidden>
+    <ul class="zr-drawer-links">
+        <li><a href="<?= $escaper->escapeUrl($block->getUrl('customer/account')) ?>"><?= $escaper->escapeHtml(__('Mon compte')) ?></a></li>
+        <li><a href="<?= $escaper->escapeUrl($block->getUrl('wishlist')) ?>"><?= $escaper->escapeHtml(__('Favoris')) ?></a></li>
+        <li><a href="<?= $escaper->escapeUrl($block->getUrl('contact')) ?>"><?= $escaper->escapeHtml(__('Aide')) ?></a></li>
+    </ul>
+</div>
+<div class="zr-backdrop" data-zr-backdrop hidden></div>
+<script type="text/x-magento-init">
+    {
+        "[data-zr-header]": {
+            "js/zara": {
+                "loginLabel": <?= /* @noEscape */ json_encode((string)__('Se connecter')) ?>,
+                "accountLabel": <?= /* @noEscape */ json_encode((string)__('Mon compte')) ?>,
+                "filtersLabel": <?= /* @noEscape */ json_encode((string)__('Filtres')) ?>,
+                "closeLabel": <?= /* @noEscape */ json_encode((string)__('Fermer')) ?>
+            }
+        }
+    }
+</script>

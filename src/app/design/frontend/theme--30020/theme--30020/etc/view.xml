@@ -1,0 +1,80 @@
+<?xml version="1.0"?>
+<!-- Only what this theme changes; everything else is inherited from Magento/blank. -->
+<view xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Config/etc/view.xsd">
+    <media>
+        <images module="Magento_Catalog">
+            <!-- Listing images are shown large in the editorial feed.
+                 Marwa photos are 2:3; no white frame around them. -->
+            <image id="category_page_grid" type="small_image">
+                <width>720</width>
+                <height>1080</height>
+                <aspect_ratio>true</aspect_ratio>
+                <frame>false</frame>
+            </image>
+            <!-- Product page gallery (marwa.com-like): tall 2:3 photo, round thumbnails over its left side -->
+            <image id="product_page_image_medium" type="image">
+                <width>960</width>
+                <height>1440</height>
+                <aspect_ratio>true</aspect_ratio>
+                <frame>false</frame>
+            </image>
+            <image id="product_page_image_small" type="thumbnail">
+                <width>120</width>
+                <height>180</height>
+                <aspect_ratio>true</aspect_ratio>
+                <frame>false</frame>
+            </image>
+            <!-- Search overlay cards (Marwa_Search) -->
+            <image id="marwa_search_card" type="small_image">
+                <width>420</width>
+                <height>630</height>
+                <aspect_ratio>true</aspect_ratio>
+                <frame>false</frame>
+            </image>
+        </images>
+    </media>
+    <vars module="Magento_Catalog">
+        <var name="gallery">
+            <var name="nav">false</var> <!-- round thumbnails are drawn by js/pdp-gallery.js -->
+            <var name="loop">true</var>
+            <var name="keyboard">true</var>
+            <var name="arrows">false</var>
+            <var name="caption">false</var>
+            <var name="allowfullscreen">true</var>
+            <var name="navdir">horizontal</var> <!-- vertical would reserve a strip on the left of the photo -->
+            <var name="navarrows">false</var>
+            <var name="navtype">slides</var>
+            <var name="transition">
+                <var name="effect">crossfade</var>
+                <var name="duration">450</var>
+            </var>
+            <var name="fullscreen">
+                <var name="nav">thumbs</var>
+                <var name="loop">true</var>
+                <var name="arrows">true</var>
+                <var name="caption">false</var>
+                <var name="navdir">vertical</var>
+                <var name="navtype">slides</var>
+                <var name="transition">
+                    <var name="effect">crossfade</var>
+                    <var name="duration">450</var>
+                </var>
+            </var>
+        </var>
+        <var name="magnifier">
+            <var name="enabled">false</var>
+        </var>
+        <var name="breakpoints">
+            <var name="mobile">
+                <var name="conditions">
+                    <var name="max-width">767px</var>
+                </var>
+                <var name="options">
+                    <var name="options">
+                        <var name="nav">false</var>
+                    </var>
+                </var>
+            </var>
+        </var>
+    </vars>
+</view>

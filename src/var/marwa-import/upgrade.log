@@ -1,0 +1,27 @@
+to check: 2512
+  100 checked {"upgraded":100}
+  200 checked {"upgraded":200}
+  300 checked {"upgraded":300}
+  400 checked {"upgraded":400}
+  500 checked {"upgraded":500}
+  600 checked {"upgraded":600}
+  700 checked {"upgraded":700}
+  800 checked {"upgraded":800}
+  900 checked {"upgraded":900}
+  1000 checked {"upgraded":1000}
+  1100 checked {"upgraded":1100}
+  1200 checked {"upgraded":1200}
+  1300 checked {"upgraded":1300}
+  1400 checked {"upgraded":1400}
+  1500 checked {"upgraded":1500}
+  1600 checked {"upgraded":1600}
+  1700 checked {"upgraded":1700}
+  1800 checked {"upgraded":1800}
+  1900 checked {"upgraded":1900}
+  2000 checked {"upgraded":2000}
+  2100 checked {"upgraded":2100}
+  2200 checked {"upgraded":2199,"kept":1}
+  2300 checked {"upgraded":2299,"kept":1}
+  2400 checked {"upgraded":2399,"kept":1}
+  2500 checked {"upgraded":2499,"kept":1}
+finished {"upgraded":2511,"kept":1}

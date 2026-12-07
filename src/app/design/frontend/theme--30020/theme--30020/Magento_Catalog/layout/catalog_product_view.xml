@@ -6,23 +6,69 @@
  */
 -->
 <page layout="1column" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <css src="css/pdp.css"/>
+    </head>
     <body>
         <!--
             Theme layout: merged with the core Magento_Catalog catalog_product_view.xml.
-            Core blocks (gallery, details, related, upsell, ...) are NOT re-declared here, so they keep
-            all the arguments/view models the installed Magento version gives them. Only the Bootstrap
-            column classes and the element order are changed.
+            Product page laid out like marwa.com: large gallery with round thumbnails on the left,
+            breadcrumb / title / price / colour / size / add to cart / accordions on the right,
+            "De la même famille" (Marwa_ProductFamily) at the bottom.
+            Styles: web/css/pdp.css. Gallery thumbnails: web/js/pdp-gallery.js.
         -->
-        <referenceContainer name="product.info.main" htmlTag="div" htmlClass="product-info-main col-xl-6 col-lg-6 col-md-6 col-sm-12 col-xs-12 col-12"/>
-        <referenceContainer name="product.info.media" htmlTag="div" htmlClass="product media col-xl-6 col-lg-6 col-sm-12 col-md-6 col-xs-12 col-12"/>
+        <referenceContainer name="product.info.main" htmlTag="div" htmlClass="product-info-main mw-pdp__info"/>
+        <referenceContainer name="product.info.media" htmlTag="div" htmlClass="product media mw-pdp__media"/>
         <container name="bundle.options.container" htmlTag="div" htmlClass="bundle-options-container" after="product.info.media"/>
 
-        <move element="product.info.main" destination="content"/>
-        <move element="page.main.title" destination="product.info.main" before="-"/>
-        <move element="bundle.options.container" destination="content" after="product.info.main"/>
-        <move element="product.info.media" destination="content" before="-"/>
-        <move element="product.info.details" destination="content"/>
-        <move element="catalog.product.related" destination="content"/>
-        <move element="product.info.upsell" destination="content"/>
+        <!-- Photo + info share their own wrapper so the sticky info column stops at the end of the
+             product. "column main" is what the swatch script looks for to find the gallery it updates. -->
+        <referenceContainer name="content">
+            <container name="zr.pdp.top" htmlTag="div" htmlClass="zr-pdp-top mw-pdp column main" before="-"/>
+        </referenceContainer>
+        <move element="product.info.media" destination="zr.pdp.top" before="-"/>
+        <move element="product.info.main" destination="zr.pdp.top" after="product.info.media"/>
+        <move element="page.main.title" destination="product.info.main" after="mw.pdp.breadcrumb"/>
+        <move element="bundle.options.container" destination="content" after="zr.pdp.top"/>
+
+        <!-- Info column: breadcrumb above the title -->
+        <referenceContainer name="product.info.main">
+            <block class="Magento\Catalog\Block\Product\View" name="mw.pdp.breadcrumb" before="-"
+                   template="Magento_Catalog::product/view/mw-breadcrumb.phtml"/>
+        </referenceContainer>
+
+        <!-- Delivery details / wishlist row and the Détails / Matières accordions (replace the tabs) -->
+        <referenceContainer name="product.info.main">
+            <block class="Magento\Wishlist\Block\Catalog\Product\View\AddTo\Wishlist" name="mw.pdp.links" after="vto.product.button"
+                   template="Magento_Catalog::product/view/mw-links.phtml"/>
+            <block class="Magento\Catalog\Block\Product\View" name="mw.pdp.accordion" after="mw.pdp.links"
+                   template="Magento_Catalog::product/view/mw-accordion.phtml"/>
+        </referenceContainer>
+        <!-- Try-on button (Marwa_VirtualTryOn) right under the add to cart button -->
+        <move element="vto.product.button" destination="product.info.main" after="product.info"/>
+
+        <!-- "Try-On" label on the photo, like marwa.com -->
+        <referenceContainer name="product.info.media">
+            <block class="Magento\Catalog\Block\Product\View" name="mw.pdp.tryon.badge" before="-"
+                   template="Magento_Catalog::product/view/mw-tryon-badge.phtml"
+                   ifconfig="marwa_virtualtryon/general/show_on_product_page">
+                <arguments>
+                    <argument name="vto_config" xsi:type="object">Marwa\VirtualTryOn\ViewModel\Config</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+
+        <!-- Not on marwa.com's product page -->
+        <referenceBlock name="product.info.stock.sku" remove="true"/>
+        <referenceBlock name="product.info.review" remove="true"/>
+        <referenceBlock name="product.info.overview" remove="true"/>
+        <referenceBlock name="product.info.mailto" remove="true"/>
+        <referenceBlock name="product.info.addto" remove="true"/>
+        <referenceBlock name="product.info.details" remove="true"/>
+        <referenceBlock name="catalog.product.related" remove="true"/>
+        <referenceBlock name="product.info.upsell" remove="true"/>
+
+        <!-- "De la même famille" feed (Marwa_ProductFamily) after everything -->
+        <move element="marwa.product.family" destination="content" after="-"/>
     </body>
 </page>

@@ -1,0 +1,36 @@
+<?php
+/**
+ * Product page breadcrumb above the title, like marwa.com: ACCUEIL / CATEGORY / PRODUCT.
+ * The category is the one the shopper came from, otherwise the product's most specific category.
+ *
+ * @var \Magento\Catalog\Block\Product\View $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+$product = $block->getProduct();
+if (!$product) {
+    return;
+}
+$category = null;
+$current = $product->getCategory();
+if ($current && (int)$current->getLevel() >= 2 && $current->getIsActive()) {
+    $category = $current;
+} else {
+    $categories = $product->getCategoryCollection()
+        ->addAttributeToSelect(['name', 'url_key', 'url_path'])
+        ->addAttributeToFilter('is_active', 1)
+        ->addAttributeToFilter('level', ['gteq' => 2])
+        ->setOrder('level', 'DESC')
+        ->setPageSize(1);
+    $first = $categories->getFirstItem();
+    $category = $first && $first->getId() ? $first : null;
+}
+?>
+<nav class="mw-crumbs" aria-label="<?= $escaper->escapeHtmlAttr(__('Fil d\'Ariane')) ?>">
+    <ol>
+        <li><a href="<?= $escaper->escapeUrl($block->getBaseUrl()) ?>"><?= $escaper->escapeHtml(__('Accueil')) ?></a></li>
+        <?php if ($category): ?>
+            <li><a href="<?= $escaper->escapeUrl($category->getUrl()) ?>"><?= $escaper->escapeHtml($category->getName()) ?></a></li>
+        <?php endif; ?>
+        <li aria-current="page"><span><?= $escaper->escapeHtml($product->getName()) ?></span></li>
+    </ol>
+</nav>

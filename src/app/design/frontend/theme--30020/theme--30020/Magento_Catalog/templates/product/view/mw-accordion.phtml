@@ -1,0 +1,60 @@
+<?php
+/**
+ * "DÉTAILS" and "MATIÈRES" panels of the product page (marwa.com style, one open at a time).
+ * Matières = attribute marwa_materials; when it is empty, the "Composition" paragraph of the
+ * description is shown there instead (and taken out of Détails).
+ *
+ * @var \Magento\Catalog\Block\Product\View $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+$product = $block->getProduct();
+if (!$product) {
+    return;
+}
+/** @var \Magento\Catalog\Helper\Output $output */
+$output = $this->helper(\Magento\Catalog\Helper\Output::class);
+$details = (string)$output->productAttribute($product, (string)$product->getDescription(), 'description');
+$materials = trim((string)$product->getData('marwa_materials'));
+
+if ($materials === '' && $details !== '') {
+    // <p>...Composition :...</p> becomes the Matières text
+    if (preg_match('~<p>(?:(?!</p>).)*?Composition\s*:(?:(?!</p>).)*</p>~isu', $details, $m)) {
+        $materials = $m[0];
+        $details = str_replace($m[0], '', $details);
+    }
+}
+// Our own reference number at the end of the details, like marwa.com
+$details .= '<p class="mw-acc__ref">' . $escaper->escapeHtml(__('Référence : %1', $product->getSku())) . '</p>';
+
+$panels = [
+    'details' => [__('Détails'), $details],
+    'materials' => [__('Matières'), $materials],
+];
+$uid = 'mw-acc-' . (int)$product->getId();
+?>
+<div class="mw-acc" data-mw-accordion>
+    <?php foreach ($panels as $key => [$label, $html]): ?>
+        <?php if (trim(strip_tags((string)$html)) === '') { continue; } ?>
+        <div class="mw-acc__item">
+            <h2 class="mw-acc__head">
+                <button type="button" class="mw-acc__btn" aria-expanded="false"
+                        aria-controls="<?= $escaper->escapeHtmlAttr($uid . '-' . $key) ?>"
+                        id="<?= $escaper->escapeHtmlAttr($uid . '-' . $key . '-btn') ?>">
+                    <span><?= $escaper->escapeHtml($label) ?></span>
+                    <i class="mw-acc__icon" aria-hidden="true"></i>
+                </button>
+            </h2>
+            <div class="mw-acc__panel" id="<?= $escaper->escapeHtmlAttr($uid . '-' . $key) ?>" role="region"
+                 aria-labelledby="<?= $escaper->escapeHtmlAttr($uid . '-' . $key . '-btn') ?>" hidden>
+                <div class="mw-acc__content"><?= /* @noEscape */ $html ?></div>
+            </div>
+        </div>
+    <?php endforeach; ?>
+</div>
+<script type="text/x-magento-init">
+    {
+        "*": {
+            "js/pdp": {}
+        }
+    }
+</script>

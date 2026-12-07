@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <catalog>
+            <frontend>
+                <!-- Listings show name + price over the photo only; colours / sizes are chosen on the product page -->
+                <show_swatches_in_product_list>0</show_swatches_in_product_list>
+            </frontend>
+        </catalog>
+        <cataloginventory>
+            <options>
+                <!-- Sold-out sizes stay visible on the product page, crossed out (like marwa.com) -->
+                <show_out_of_stock>1</show_out_of_stock>
+            </options>
+        </cataloginventory>
+    </default>
+</config>

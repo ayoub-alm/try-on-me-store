@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <section id="marwa_search" translate="label" sortOrder="910" showInDefault="1" showInWebsite="1" showInStore="1">
+            <label>Search Overlay</label>
+            <tab>catalog</tab>
+            <resource>Marwa_Search::config</resource>
+            <group id="general" translate="label" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>General</label>
+                <field id="enabled" translate="label" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Enable Search Overlay</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="popular_terms" translate="label comment" type="textarea" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Popular Searches</label>
+                    <comment>Comma separated, shown in this order under "Recherches populaires".</comment>
+                </field>
+                <field id="recommended_category" translate="label comment" type="text" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Recommended Products Category</label>
+                    <comment>URL key or ID of the category shown as "Produits recommandés" before typing. Empty: newest products.</comment>
+                </field>
+                <field id="limit" translate="label" type="text" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Number of Products</label>
+                    <validate>validate-digits validate-digits-range digits-range-1-48</validate>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>

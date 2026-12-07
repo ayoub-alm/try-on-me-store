@@ -1,0 +1,39 @@
+<?php
+/**
+ * Home intro: an endless news ticker, then a manifesto whose words fill in (grey -> black)
+ * as the visitor scrolls. Also boots js/landing (parallax, category index cursor image, reveals).
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+$ticker = [
+    __('Nouvelle collection automne-hiver'),
+    __('Cabine d\'essayage virtuelle'),
+    __('Livraison partout au Maroc'),
+    __('Retours sous 30 jours'),
+];
+?>
+<div class="zr-ticker" id="zr-intro" aria-label="<?= $escaper->escapeHtmlAttr(implode(' · ', array_map('strval', $ticker))) ?>">
+    <div class="zr-ticker__track" aria-hidden="true">
+        <?php for ($copy = 0; $copy < 4; $copy++): ?>
+            <span class="zr-ticker__group">
+                <?php foreach ($ticker as $line): ?>
+                    <span class="zr-ticker__item"><?= $escaper->escapeHtml($line) ?></span>
+                    <span class="zr-ticker__star">✦</span>
+                <?php endforeach; ?>
+            </span>
+        <?php endfor; ?>
+    </div>
+</div>
+
+<section class="zr-manifesto">
+    <span class="zr-manifesto__label"><?= $escaper->escapeHtml(__('Marwa — Le manifeste')) ?></span>
+    <p class="zr-manifesto__text" data-zr-words>
+        <?= $escaper->escapeHtml(__('Des pièces pensées pour durer, coupées pour bouger et faites pour être portées tous les jours — de Casablanca à Tanger.')) ?>
+    </p>
+    <a class="zr-manifesto__link" href="<?= $escaper->escapeUrl($block->getBaseUrl() . 'nouveautes.html') ?>">
+        <?= $escaper->escapeHtml(__('Découvrir la collection')) ?>
+    </a>
+</section>
+
+<script type="text/x-magento-init">{"*": {"js/landing": {}}}</script>

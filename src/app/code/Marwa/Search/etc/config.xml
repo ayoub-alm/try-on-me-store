@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <marwa_search>
+            <general>
+                <enabled>1</enabled>
+                <popular_terms>Manteau,Robe,Jupe,Veste,Pull,Pantalon,Cardigan,Chaussures,Fourrure,Ensemble</popular_terms>
+                <recommended_category>nouveautes</recommended_category>
+                <limit>12</limit>
+            </general>
+        </marwa_search>
+    </default>
+</config>
