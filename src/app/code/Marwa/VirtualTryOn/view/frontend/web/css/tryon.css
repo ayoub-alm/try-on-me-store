@@ -486,3 +486,16 @@ html.vto-open, html.vto-open body { overflow: hidden; }
     .vto-cart-btn, .vto-cart-btn.is-attention:not(:disabled), .vto-cart-btn.is-loading .vto-cart-btn__icon { animation: none; transition: none; }
     .vto-guide .vto-silhouette__line { animation: none; opacity: .9; }
 }
+
+/* 30/11/2026 (retour d'Achraf sur telephone : cartes coupees en deux). Bandeau replie : les deux listes
+   (« Vos articles » et « A essayer aussi ») se partageaient la hauteur du bandeau et chacune n'avait plus
+   que la moitie d'une carte. Elles sont maintenant cote a cote sur UNE ligne, chacune defilant de son cote. */
+@media (max-width: 767px) {
+    .vto-tray:not(.is-expanded) { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    .vto-tray:not(.is-expanded) .vto-tray__head { grid-column: 1 / -1; grid-row: 1; }
+    .vto-tray:not(.is-expanded) .vto-tray__title--more { display: none !important; }
+    .vto-tray:not(.is-expanded) .vto-tray__empty { grid-column: 1; grid-row: 2; max-width: 44vw; }
+    .vto-tray:not(.is-expanded) .vto-tray__list { grid-column: 1; grid-row: 2; max-width: 58vw; padding-right: 8px; }
+    .vto-tray:not(.is-expanded) .vto-tray__list--more { grid-column: 2; grid-row: 2; max-width: none; padding-left: 8px; border-left: 1px solid #ebebeb; }
+    .vto-tray:not(.is-expanded) .vto-tray__list:empty { padding: 0; }
+}

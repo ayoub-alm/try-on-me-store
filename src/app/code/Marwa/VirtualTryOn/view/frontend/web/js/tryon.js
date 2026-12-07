@@ -45,6 +45,10 @@ define([], function () {
      *   {source: 'marwa-essayage', etat: 'absent'}             nobody in front of the camera any more:
      *                                                          the service has stopped, the shopper must
      *                                                          ask again (button over the camera)
+     *   {source: 'marwa-essayage', etat: 'termine'}            the try-on time is over (20 s): the service
+     *                                                          has stopped and given its place back, the
+     *                                                          shopper may try the same item again or pick
+     *                                                          another one
      * and to the service: {source: 'marwa-boutique', ref: 'SKU'} when the shopper picks another item.
      */
     var LIVE_REVEAL_FALLBACK_MS = 12000; // show the service anyway if it never says "direct"
@@ -63,7 +67,7 @@ define([], function () {
             }
         }
 
-        function paused() {
+        function paused(label) {
             reveal(false);
             refs = null;
             if (frame) {
@@ -78,6 +82,7 @@ define([], function () {
                 resume.textContent = 'Vous êtes sorti du cadre. Reprendre l\u2019essayage';
                 resume.addEventListener('click', function () { show(current); });
             }
+            resume.textContent = label || 'Vous êtes sorti du cadre. Reprendre l’essayage';
             if (frame && frame.parentNode && current) {
                 frame.parentNode.appendChild(resume);
             }
@@ -114,7 +119,14 @@ define([], function () {
                 unavailable();
                 return;
             }
-            if (!frame.classList.contains('is-ready')) {
+            if (refs && frame.classList.contains('is-ready')) {
+                // 30/11/2026 (retour d'Achraf : changer d'article dans la cabine « pas bien ») : pendant le
+                // changement, le service montrait l'ancien vêtement figé ou un cadre noir, sans message. On
+                // repasse sur la caméra de la cabine avec un message ; le service réapparaît à sa première
+                // image habillée du nouvel article (« direct »).
+                reveal(false);
+                ctx.setStatus('Changement d’article…');
+            } else if (!frame.classList.contains('is-ready')) {
                 ctx.setStatus('Préparation de l\'essayage…');
             }
             if (refs) { // service already loaded: change the item without reloading it
@@ -151,6 +163,8 @@ define([], function () {
                 unavailable();
             } else if (d.etat === 'absent') {
                 paused();
+            } else if (d.etat === 'termine') {
+                paused('Essai terminé. Réessayer cet article');
             }
         }
 
@@ -485,6 +499,11 @@ define([], function () {
         this.setStatus('');
         intro.classList.remove('is-playing', 'is-leaving');
         this.showPanel('intro');
+        // 30/11/2026 (demande d'Achraf : reduire le delai avant le vetement) : la camera et le service
+        // d'essayage demarrent PENDANT l'animation d'accueil (4 s) au lieu d'attendre sa fin. L'animation
+        // reste affichee par-dessus ; a sa fin, l'essayage est deja en preparation ou deja pret.
+        this.early = 'pending';
+        this.startCamera(true, true);
         intro.style.setProperty('--vto-intro-total', (INTRO_DRAW_MS + 3 * INTRO_STEP_MS) + 'ms');
         intro.style.setProperty('--vto-intro-step', INTRO_STEP_MS + 'ms');
         count.textContent = '';
@@ -525,7 +544,14 @@ define([], function () {
             return;
         }
         intro.classList.add('is-leaving');
-        this.startCamera(true);
+        if (this.early === 'ok' || this.early === 'pending') {
+            this.early = null;
+            this.showPanel(null); // camera (and the try-on service) already started behind the intro
+        } else if (this.early === 'error') {
+            this.early = null;    // the error panel is already on screen
+        } else {
+            this.startCamera(true);
+        }
         this.introTimers.push(window.setTimeout(function () {
             intro.hidden = true;
             intro.classList.remove('is-playing', 'is-leaving');
@@ -626,10 +652,13 @@ define([], function () {
 
     /* ---------- camera ---------- */
 
-    FittingRoom.prototype.startCamera = function (withGuide) {
+    FittingRoom.prototype.startCamera = function (withGuide, behindIntro) {
         var self = this;
         this.stopCamera();
-        this.showPanel(null);
+        if (!behindIntro) {
+            this.early = null;
+            this.showPanel(null);
+        }
 
         if (!window.isSecureContext) {
             this.showPanel('error', 'La caméra nécessite une connexion sécurisée (HTTPS).');
@@ -640,7 +669,7 @@ define([], function () {
             return;
         }
 
-        this.setStatus('Ouverture de la caméra…');
+        if (!behindIntro) { this.setStatus('Ouverture de la caméra…'); }
         navigator.mediaDevices.getUserMedia({
             audio: false,
             video: { facingMode: { ideal: this.facingMode }, width: { ideal: 1280 }, height: { ideal: 960 } }
@@ -657,6 +686,7 @@ define([], function () {
                 play.catch(function () { /* autoplay is muted; ignore */ });
             }
             self.setStatus('');
+            if (behindIntro && self.early === 'pending') { self.early = 'ok'; }
             if (withGuide) {
                 self.showGuide();
             }
@@ -672,6 +702,7 @@ define([], function () {
                 text = 'La caméra est déjà utilisée par une autre application.';
             }
             self.setStatus('');
+            if (behindIntro) { self.early = 'error'; }
             self.showPanel('error', text);
         });
     };
