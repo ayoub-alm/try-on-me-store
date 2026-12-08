@@ -359,6 +359,7 @@ return [
         'Marwa_Catalog' => 1,
         'Marwa_ProductFamily' => 1,
         'Marwa_VirtualTryOn' => 1,
+        'Marwa_Storefront' => 1,
         'Marwa_Search' => 1,
         'PayPal_Braintree' => 1,
         'PayPal_BraintreeCustomerBalance' => 1,

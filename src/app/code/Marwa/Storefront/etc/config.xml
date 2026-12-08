@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <marwa_storefront>
+            <general>
+                <enabled>1</enabled>
+                <data_path>marwa-v2</data_path>
+            </general>
+        </marwa_storefront>
+    </default>
+</config>

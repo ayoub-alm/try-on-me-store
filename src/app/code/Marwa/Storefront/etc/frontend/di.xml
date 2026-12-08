@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <!-- The V2 storefront answers on the usual Magento URLs: same page, the route is chosen from the request. -->
+    <type name="Magento\Cms\Controller\Index\Index">
+        <plugin name="marwa_storefront_serve_page" type="Marwa\Storefront\Plugin\ServePage"/>
+    </type>
+    <type name="Magento\Cms\Controller\Noroute\Index">
+        <plugin name="marwa_storefront_serve_page" type="Marwa\Storefront\Plugin\ServePage"/>
+    </type>
+    <type name="Magento\Catalog\Controller\Category\View">
+        <plugin name="marwa_storefront_serve_page" type="Marwa\Storefront\Plugin\ServePage"/>
+    </type>
+    <type name="Magento\Catalog\Controller\Product\View">
+        <plugin name="marwa_storefront_serve_page" type="Marwa\Storefront\Plugin\ServePage"/>
+    </type>
+    <type name="Magento\CatalogSearch\Controller\Result\Index">
+        <plugin name="marwa_storefront_serve_page" type="Marwa\Storefront\Plugin\ServePage"/>
+    </type>
+    <type name="Magento\Checkout\Controller\Cart\Index">
+        <plugin name="marwa_storefront_serve_page" type="Marwa\Storefront\Plugin\ServePage"/>
+    </type>
+</config>
