@@ -656,6 +656,76 @@ html.cabine-prete li.essayage { display: list-item; }
 .mesures thead th { color: #8c8c8c; font-size: var(--t11); letter-spacing: .08em; text-transform: uppercase; }
 .mesures tbody th { font-weight: 600; }
 .mesures tbody tr:hover { background: #fafafa; }
+/* Guide des tailles : un onglet par type d'article (hauts, pantalons, chaussures), chacun avec son dessin à
+   repères (lettres de marwa.com), son tableau et ses conseils de mesure */
+.gt-onglets { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 0 0 26px; border-bottom: 1px solid var(--trait); }
+.gt-onglets button { margin: 0 0 -1px; padding: 0 0 12px; border-bottom: 1px solid transparent; color: var(--gris); font-size: var(--t11); letter-spacing: .08em; text-transform: uppercase; transition: color .2s ease, border-color .2s ease; }
+.gt-onglets button[aria-selected="true"] { border-bottom-color: var(--encre); color: var(--encre); }
+.gt-cadre { display: grid; grid-template-columns: 132px minmax(0, 1fr); grid-template-areas: "figure table" "figure note" "conseils conseils"; gap: 0 26px; align-items: start; }
+.gt-figure { grid-area: figure; margin: 0; padding: 20px 0; background: var(--doux); }
+.gt-dessin { display: block; width: 100%; overflow: visible; }
+.gt-silhouette { height: 380px; }
+.gt-pied { height: 220px; }
+.gt-dessin .peau, .gt-dessin .peau *, .gt-dessin .tissu { stroke: var(--encre); stroke-width: 1px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.gt-dessin .peau { fill: #fff; }
+.gt-dessin .tissu { fill: var(--trait); }
+.gt-dessin .cheveux { fill: var(--encre); }
+.gt-dessin .mur, .gt-dessin .hachures { fill: none; stroke: var(--encre); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.gt-dessin .hachures { stroke: #8c8c8c; }
+.gt-dessin .gt-ligne { fill: none; stroke: var(--encre); stroke-width: 1.5px; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+.gt-dessin .gt-borne { fill: none; stroke: var(--encre); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+.gt-dessin .gt-marque circle { fill: #fff; stroke: var(--encre); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.gt-dessin .gt-marque text { fill: var(--encre); font: 600 10.5px var(--police); text-anchor: middle; }
+.gt-dessin [data-mesure] { transition: opacity .25s ease; }
+.gt-table { grid-area: table; margin: 0; }
+/* 4 colonnes : largeurs fixes, chaque titre de mesure tient sur deux lignes au plus */
+.gt-table[data-colonnes="4"] { table-layout: fixed; }
+.gt-table[data-colonnes="4"] thead th:first-child { width: 19%; }
+.gt-table thead th { vertical-align: bottom; line-height: 1.35; }
+.gt-table thead th button { display: grid; justify-items: center; gap: 8px; width: 100%; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; }
+.gt-table small { display: block; margin: 3px 0 0; color: var(--gris); font-size: var(--t10); font-weight: 400; letter-spacing: .02em; text-transform: none; }
+.gt-table tbody tr.choisie { background: var(--doux); }
+.gt-table tbody tr.choisie th { box-shadow: inset 2px 0 0 var(--encre); }
+.gt-lettre { display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; border: 1px solid var(--encre); border-radius: 50%; color: var(--encre); font-size: 11px; font-weight: 600; font-style: normal; letter-spacing: 0; line-height: 1; transition: background-color .2s ease, color .2s ease; }
+.gt-note { grid-area: note; margin: 12px 0 0 !important; color: var(--gris); font-size: var(--t11); }
+.gt-conseils { grid-area: conseils; margin: 32px 0 0; }
+.gt-conseils h3 { margin: 0 0 6px !important; }
+.gt-reperes { margin: 0; padding: 0; list-style: none; }
+.gt-reperes button { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 14px; align-items: start; width: 100%; padding: 14px 0; border-bottom: 1px solid var(--trait); color: #333; font: inherit; line-height: 1.6; text-align: left; }
+.gt-reperes button strong { display: block; margin: 1px 0 2px; font-size: var(--t11); letter-spacing: .08em; text-transform: uppercase; }
+/* un repère touché : sa ligne, sa lettre et sa colonne en noir plein, le reste en retrait */
+.gt-cadre.eclaire .gt-dessin [data-mesure]:not(.actif) { opacity: .18; }
+.gt-cadre.eclaire .gt-dessin .actif .gt-ligne { stroke-width: 2.5px; stroke-dasharray: none; }
+.gt-cadre.eclaire .gt-dessin .gt-marque.actif circle { fill: var(--encre); }
+.gt-cadre.eclaire .gt-dessin .gt-marque.actif text { fill: #fff; }
+.gt-cadre.eclaire .gt-table td[data-mesure]:not(.actif) { color: var(--gris); }
+.gt-cadre.eclaire .gt-table .actif { color: var(--encre); font-weight: 600; }
+.gt-cadre.eclaire .gt-table th.actif .gt-lettre, .gt-reperes button[aria-pressed="true"] .gt-lettre { background: var(--encre); color: #fff; }
+.gt-reperes button[aria-pressed="true"] { color: var(--encre); }
+@media (hover: hover) and (pointer: fine) {
+    .gt-onglets button:hover { color: var(--encre); }
+    .gt-reperes button:hover .gt-lettre, .gt-table thead th button:hover .gt-lettre { background: var(--encre); color: #fff; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .gt-dessin .gt-marque { transform-box: fill-box; transform-origin: center; animation: gt-repere .55s var(--glisse) backwards; }
+    .gt-dessin .gt-marque[data-mesure="B"] { animation-delay: .2s; }
+    .gt-dessin .gt-marque[data-mesure="A"] { animation-delay: .32s; }
+    .gt-dessin .gt-marque[data-mesure="C"] { animation-delay: .44s; }
+    .gt-dessin .gt-marque[data-mesure="D"] { animation-delay: .56s; }
+}
+@keyframes gt-repere { from { opacity: 0; transform: scale(.3); } }
+@media (max-width: 599px) {
+    .gt-onglets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 14px; }
+    .gt-onglets button { display: flex; align-items: flex-end; text-align: left; }
+    .gt-cadre { grid-template-columns: 96px minmax(0, 1fr); grid-template-areas: "figure conseils" "table table" "note note"; gap: 0 16px; }
+    .gt-figure { padding: 14px 0; }
+    .gt-silhouette { height: 300px; }
+    .gt-pied { height: 170px; }
+    .gt-conseils { margin: 0; }
+    .gt-reperes button { gap: 10px; padding: 10px 0; font-size: var(--t12); line-height: 1.5; }
+    .gt-table { margin: 26px 0 0; }
+    .gt-table th, .gt-table td { padding: 11px 3px; }
+}
 .etroit { max-width: 720px; margin-inline: auto; }
 /* grand écran : panier, commande, aide et page introuvable sont centrés au lieu de rester collés à gauche */
 .page:has(> .partage) { max-width: calc(1240px + 2 * var(--marge)); margin-inline: auto; }

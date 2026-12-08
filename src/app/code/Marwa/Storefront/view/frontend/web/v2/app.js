@@ -1072,7 +1072,7 @@ ${n
         // une seule taille encore en stock : elle est choisie d'office, un geste de moins pour la cliente
         if (!page.taille && disponibles.length === 1) page.taille = disponibles[0];
         const unique = f.tailles.every((t) => t === 'TU');
-        page.guide = a.k === 'chaussures' || unique ? null : (f.tailles.some((t) => /^\d+$/.test(t)) ? 'chiffres' : 'lettres');
+        page.guide = unique ? null : a.k === 'chaussures' ? 'chaussures' : a.k === 'pantalons' || a.k === 'jeans' ? 'bas' : 'hauts';
         const famille = parFamille.get(a.k);
         const aime = favoris.has(a.s);
         const promo = f.promo && f.promo < f.prix;
@@ -1533,25 +1533,112 @@ ${panier.length ? `<div class="partage">
         }
     }
 
-    /* ---------- Aide, guide des tailles, livraison (textes du site de base) ---------- */
-    const GUIDE_LETTRES = [['XS', '34', '80-84', '62-66', '88-92'], ['S', '36', '84-88', '66-70', '92-96'], ['M', '38', '88-92', '70-74', '96-100'], ['L', '40', '92-96', '74-78', '100-104'], ['XL', '42', '96-100', '78-82', '104-108'], ['XXL', '44', '100-104', '82-86', '108-112']];
-    const GUIDE_CHIFFRES = [['32', 'XXS', '58-61', '84-87'], ['34', 'XS', '62-65', '88-91'], ['36', 'S', '66-69', '92-95'], ['38', 'M', '70-73', '96-99'], ['40', 'L', '74-77', '100-103'], ['42', 'XL', '78-81', '104-107'], ['44', 'XXL', '82-85', '108-111'], ['46', '3XL', '86-89', '112-115'], ['48', '4XL', '90-93', '116-119']];
-    const MESURES = "<h3>Comment prendre vos mesures</h3><p><strong>Poitrine :</strong> mesurez horizontalement à l'endroit le plus fort de la poitrine.</p><p><strong>Taille :</strong> mesurez à l'endroit le plus fin de la taille.</p><p><strong>Hanches :</strong> mesurez à l'endroit le plus fort des hanches, pieds joints.</p>";
+    /* ---------- Aide, guide des tailles, livraison ---------- */
+    /* Guide des tailles : mesures et lettres de marwa.com, tableau de sa fiche article (SIZE.png, mai 2023), qui
+       corrige l'image d'avril 2022 encore affichée sur sa page « Guide des tailles ». Une lettre est la même sur le
+       dessin, dans le tableau et dans son conseil ; un repère touché s'éclaire partout. */
+    const MESURES = {
+        A: ['Tour de taille', "Mesurez à l'endroit le plus fin de la taille, sans serrer."],
+        B: ['Tour de poitrine', "Mesurez horizontalement, à l'endroit le plus fort de la poitrine."],
+        C: ['Tour de bassin', "Mesurez à l'endroit le plus fort du bassin, pieds joints."],
+        D: ['Longueur côté', "Mesurez de la taille jusqu'à la cheville, le long de la jambe."],
+    };
+    // taille, équivalences, puis A, B, C et D en centimètres
+    const TAILLES_MARWA = [
+        ['XS', '30/32', 65, 80, 93, 103],
+        ['S', '34/36', 70, 86, 98, 104],
+        ['M', '38/40', 75, 92, 103, 105],
+        ['L', '42/44', 80, 98, 108, 106],
+        ['XL', '46/48', 85, 104, 113, 107],
+        ['XXL', '50/52', 90, 110, 118, 108],
+    ];
+    const reperes = (lettres) => lettres.map((l) => [l, ...MESURES[l]]);
+    const colonnes = (lettres) => TAILLES_MARWA.map(([t, eq, ...v]) => [t, eq, ...lettres.map((l) => v['ABCD'.indexOf(l)])]);
+    // marwa.com n'a pas de guide des pointures (sa fiche chaussure montre le tableau des vêtements) : longueur du pied
+    // tirée de la pointure de Paris, pointure = (longueur du pied + 1 cm) × 1,5
+    const longueurPied = (p) => (p / 1.5 - 1).toFixed(1).replace(/\.0$/, '').replace('.', ',');
+    const NOTE_CORPS = 'Mesures du corps, en centimètres ; elles peuvent varier légèrement selon le modèle.';
+    const GUIDES = {
+        hauts: { nom: 'Hauts et robes', tete: 'Taille', dessin: () => silhouette(['A', 'B', 'C']), reperes: reperes(['A', 'B', 'C']), rangs: colonnes(['A', 'B', 'C']), note: NOTE_CORPS },
+        bas: { nom: 'Pantalons et jeans', tete: 'Taille', dessin: () => silhouette(['A', 'C', 'D']), reperes: reperes(['A', 'C', 'D']), rangs: colonnes(['A', 'C', 'D']), note: NOTE_CORPS },
+        chaussures: {
+            nom: 'Chaussures', tete: 'Pointure', dessin: () => PIED,
+            reperes: [['A', 'Longueur du pied', "Posez le pied à plat sur une feuille, le talon contre un mur. Marquez le bout de l'orteil le plus long, puis mesurez depuis le mur."]],
+            rangs: [35, 36, 37, 38, 39, 40, 41, 42].map((p) => [String(p), '', longueurPied(p)]),
+            note: 'Longueur du pied, en centimètres. Entre deux pointures, prenez la plus grande.',
+        },
+    };
+    // dessins faits pour ce site, dans ses couleurs : peau blanche, justaucorps gris du trait, traits noirs
+    const SILHOUETTE_CORPS = '<path class="peau" d="M94 57C94 63 93.5 69 92.5 73C91 77 85 80 78 81.5C72 82.5 67 84 65 88C63.5 92 66.5 100 71 105C71 112 70 116 71 122C72 129 73 133 74 138C76 146 78 154 77 160C76 168 75 174 73 182C70 190 68 198 69 206C70 224 72.5 248 75 272C76.5 286 77 296 76.5 306C76 318 76.5 330 77.5 342C79.5 366 83 394 84.5 414C85 420 84 426 84 432C84 439 86.5 446 90.5 447C94 448 95 443 94.5 436C94.5 428 94 420 94 414C93 396 92 370 92.5 348C93 334 92 318 92.5 306C93.5 286 96 262 97.5 244C98 238 99 235 100 234C101 235 102 238 102.5 244C104 262 106.5 286 107.5 306C108 318 107 334 107.5 348C108 370 107 396 106 414C106 420 105.5 428 105.5 436C105 443 106 448 109.5 447C113.5 446 116 439 116 432C116 426 115 420 115.5 414C117 394 120.5 366 122.5 342C123.5 330 124 318 123.5 306C123 296 123.5 286 125 272C127.5 248 130 224 131 206C132 198 130 190 127 182C125 174 124 168 123 160C122 154 124 146 126 138C127 133 128 129 129 122C130 116 129 112 129 105C133.5 100 136.5 92 135 88C133 84 128 82.5 122 81.5C115 80 109 77 107.5 73C106.5 69 106 63 106 57Z"/><path class="tissu" d="M84 83C84 92 76 98 72 104C71 112 70 116 71 122C72 129 73 133 74 138C76 146 78 154 77 160C76 168 75 174 73 182C71 188 70 194 70 200C80 214 90 227 97 234L103 234C110 227 120 214 130 200C130 194 129 188 127 182C125 174 124 168 123 160C122 154 124 146 126 138C127 133 128 129 129 122C130 116 129 112 128 104C124 98 116 92 116 83C112 100 104 108 100 108C96 108 88 100 84 83Z"/>';
+    const SILHOUETTE_DESSUS = '<path class="peau" d="M67 85C61 88 58.5 97 58.5 108C58.5 124 57 140 56 156C55 170 55.5 186 57 204C58 214 58.5 220 58.5 226C57.5 234 58 243 61 249C63.5 252 66 250 66 245C66.5 239 65.5 231 64.5 225C64 214 63.5 202 63 190C62.5 176 62.5 166 63.5 156C64.5 144 67 128 69.5 116C70.5 111 71 107 71 104C71 96 70 88 67 85Z"/><path class="peau" d="M133 85C139 88 141.5 97 141.5 108C141.5 124 143 140 144 156C145 170 144.5 186 143 204C142 214 141.5 220 141.5 226C142.5 234 142 243 139 249C136.5 252 134 250 134 245C133.5 239 134.5 231 135.5 225C136 214 136.5 202 137 190C137.5 176 137.5 166 136.5 156C135.5 144 133 128 130.5 116C129.5 111 129 107 129 104C129 96 130 88 133 85Z"/><g class="peau"><ellipse cx="100" cy="42" rx="13" ry="17.5"/></g><path class="cheveux" d="M87 44C86.5 28 94 23.5 100 23.5C106 23.5 113.5 28 113 44C111 34 106 29.5 100 29.5C94 29.5 89 34 87 44Z"/><circle class="cheveux" cx="100" cy="18.5" r="6.5"/>';
+    // par lettre : tracé de la mesure, place de sa marque, et ses bornes s'il en a
+    const LIGNES = {
+        A: ['M77 160C88 166 112 166 123 160', 100, 164.5],
+        B: ['M71 122C84 129 116 129 129 122', 100, 127.3],
+        C: ['M69 206C84 214 116 214 131 206', 100, 212],
+        D: ['M80 162C77 190 75 220 78 250C81 290 82 340 88 414', 78, 250, 'M83 414H93'],
+    };
+    const PIED = '<svg class="gt-dessin gt-pied" viewBox="2 30 106 250" role="img" aria-label="Pied posé à plat, talon contre un mur : où prendre la mesure"><path class="hachures" d="M14 270l-6 8M26 270l-6 8M38 270l-6 8M50 270l-6 8M62 270l-6 8M74 270l-6 8M86 270l-6 8M98 270l-6 8M110 270l-6 8"/><path class="mur" d="M4 269.5H106"/><path class="peau" d="M60 268C47 268 40 258 40 244C40 228 44 212 44 196C44 178 38 160 32 140C27 122 22 104 23 88C22 70 24 50 30 43C33 39 40 38 44 42C48 46 49 55 48 64C49 56 51 48 56 47.5C61 47 63 54 63.5 66C64 59 66 54 70.5 54C75 54 77 60 77 70C77.5 65 79.5 61 83 61C87 61 89 67 88.5 76C89 73 91 70.5 94 71C98.5 71.5 100.5 79 99.5 92C98 118 92 150 88 176C85 200 84 222 82 240C80 258 72 268 60 268Z"/><g data-mesure="A"><path class="gt-borne" d="M9 39H35"/><path class="gt-ligne" d="M14 39V268"/></g><g class="gt-marque" data-mesure="A"><circle cx="14" cy="153.5" r="8.5"/><text x="14" y="157.1">A</text></g></svg>';
     const LIVRAISON = "<p>Livraison offerte à partir de 500 DHS d'achat.</p><p>Votre commande est préparée puis confiée au transporteur ; vous êtes contacté(e) avant la livraison.</p>";
     const RETOURS = '<p>Un article ne vous convient pas ? Contactez le service client pour organiser un échange ou un retour.</p>';
     const CONTACT = '<p>Service client : <a href="tel:+212660745631">+212 660745631</a></p>';
     const A_REPRENDRE = '<p>Ce texte est celui du site de base ; il sera repris tel quel dans cette version.</p>';
 
-    function tableau(entetes, rangs) {
-        return `<table class="mesures"><thead><tr>${entetes.map((e) => `<th scope="col">${e}</th>`).join('')}</tr></thead><tbody>${rangs.map((r) => `<tr><th scope="row">${r[0]}</th>${r.slice(1).map((v) => `<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    function silhouette(lettres) {
+        const lignes = lettres.map((l) => `<g data-mesure="${l}"><path class="gt-ligne" d="${LIGNES[l][0]}"/>${LIGNES[l][3] ? `<path class="gt-borne" d="${LIGNES[l][3]}"/>` : ''}</g>`).join('');
+        const marques = lettres.map((l) => {
+            const [, x, y] = LIGNES[l];
+            return `<g class="gt-marque" data-mesure="${l}"><circle cx="${x}" cy="${y}" r="8.5"/><text x="${x}" y="${(y + 3.6).toFixed(1)}">${l}</text></g>`;
+        }).join('');
+        return `<svg class="gt-dessin gt-silhouette" viewBox="46 8 108 446" role="img" aria-label="Silhouette : où prendre les mesures">${SILHOUETTE_CORPS}${lignes}${SILHOUETTE_DESSUS}${marques}</svg>`;
     }
 
+    // la taille choisie sur la fiche est marquée, aussi par son équivalence (un jean en 38 : la ligne M 38/40)
+    const estChoisie = (r, t) => !!t && (r[0] === t || r[1].split('/').includes(t));
+
+    function tableauGuide(g, choisie) {
+        const tete = `<tr><th scope="col">${g.tete}</th>${g.reperes.map(([l, nom]) => `<th scope="col" data-mesure="${l}"><button type="button" data-repere="${l}"><span class="gt-lettre">${l}</span><span>${nom}</span></button></th>`).join('')}</tr>`;
+        const rangs = g.rangs.map((r) => `<tr${estChoisie(r, choisie) ? ' class="choisie" aria-current="true"' : ''}><th scope="row">${r[0]}${r[1] ? `<small>${r[1]}</small>` : ''}</th>${r.slice(2).map((v, k) => `<td data-mesure="${g.reperes[k][0]}">${v}</td>`).join('')}</tr>`).join('');
+        return `<table class="mesures gt-table" data-colonnes="${g.reperes.length + 1}"><thead>${tete}</thead><tbody>${rangs}</tbody></table>`;
+    }
+
+    function cadreGuide(id, visible, choisie) {
+        const g = GUIDES[id];
+        return `<div class="gt-cadre" role="tabpanel" id="gt-${id}" aria-labelledby="gt-onglet-${id}"${visible ? '' : ' hidden'}>
+<figure class="gt-figure">${g.dessin()}</figure>
+${tableauGuide(g, choisie)}
+<p class="gt-note">${g.note}</p>
+<div class="gt-conseils"><h3>Comment prendre ${g.reperes.length > 1 ? 'vos mesures' : 'la mesure'}</h3><ol class="gt-reperes">${g.reperes.map(([l, nom, conseil]) => `<li data-mesure="${l}"><button type="button" data-repere="${l}" aria-pressed="false"><span class="gt-lettre">${l}</span><span><strong>${nom}</strong> ${conseil}</span></button></li>`).join('')}</ol></div>
+</div>`;
+    }
+
+    // un onglet par type d'article ; la taille choisie n'est marquée que dans le tableau de l'article
     function guideTailles(genre) {
-        const lettres = `<p>Mesures du corps, en centimètres.</p>${tableau(['Taille', 'FR', 'Tour de poitrine', 'Tour de taille', 'Tour de hanches'], GUIDE_LETTRES)}`;
-        const chiffres = `<p>Mesures du corps, en centimètres.</p>${tableau(['Taille', 'Équivalent', 'Tour de taille', 'Tour de hanches'], GUIDE_CHIFFRES)}`;
-        if (genre === 'lettres') return lettres + MESURES;
-        if (genre === 'chiffres') return chiffres + MESURES;
-        return `<h3>Hauts, robes et manteaux</h3>${lettres}<h3>Pantalons et jeans</h3>${chiffres}${MESURES}`;
+        const actif = GUIDES[genre] ? genre : 'hauts';
+        const choisie = page.nom === 'article' ? page.taille : null;
+        const ids = Object.keys(GUIDES);
+        return `<div class="guide-tailles">
+<div class="gt-onglets" role="tablist" aria-label="Type d'article">${ids.map((id) => `<button type="button" role="tab" id="gt-onglet-${id}" aria-controls="gt-${id}" aria-selected="${id === actif}" data-guide="${id}">${GUIDES[id].nom}</button>`).join('')}</div>
+${ids.map((id) => cadreGuide(id, id === actif, id === genre ? choisie : null)).join('\n')}
+</div>`;
+    }
+
+    // un repère touché (lettre du tableau ou conseil) éclaire sa ligne sur le dessin, sa colonne et son conseil
+    function montrerRepere(lettre, cadre) {
+        const l = cadre.dataset.repere === lettre ? '' : lettre;
+        cadre.dataset.repere = l;
+        cadre.classList.toggle('eclaire', !!l);
+        for (const x of $$('[data-mesure]', cadre)) x.classList.toggle('actif', x.dataset.mesure === l);
+        for (const b of $$('.gt-reperes [data-repere]', cadre)) b.setAttribute('aria-pressed', String(b.dataset.repere === l));
+    }
+
+    function changerGuide(el) {
+        const guide = el.closest('.guide-tailles');
+        if (!guide) return;
+        for (const o of $$('[data-guide]', guide)) {
+            o.setAttribute('aria-selected', String(o === el));
+            $(`#${o.getAttribute('aria-controls')}`, guide).hidden = o !== el;
+        }
     }
 
     function pageAide(section) {
@@ -1787,6 +1874,10 @@ ${sections.map(([id, titre, corps]) => `<section class="rubrique" id="aide-${id}
             majResultats();
         } else if ('tiroir' in d) ouvrirTiroir(d.tiroir);
         else if ('panneau' in d) ouvrirTiroir(d.panneau);
+        else if ('repere' in d) {
+            const cadre = el.closest('.gt-cadre');
+            if (cadre) montrerRepere(d.repere, cadre);
+        } else if ('guide' in d) changerGuide(el);
         else if ('fermer' in d) tiroir.close();
         else if ('fermerLoupe' in d) loupe.close();
         else if ('loupe' in d) tournerLoupe(Number(d.loupe));
