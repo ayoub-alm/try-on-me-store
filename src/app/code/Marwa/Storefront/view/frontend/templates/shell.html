@@ -22,6 +22,7 @@
  <symbol id="i-droite" viewBox="0 0 24 24"><path d="m8 4 8 8-8 8"/></symbol>
  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M2 12h20M12 2v20"/></symbol>
  <symbol id="i-moins" viewBox="0 0 24 24"><path d="M2 12h20"/></symbol>
+ <symbol id="i-cabine" viewBox="0 0 24 24"><path d="M11 5.5a2 2 0 0 1 2 2c0 1-.6 1.5-1.3 2L11 10.1v1.4m0 0-8.5 6.2a1 1 0 0 0 .6 1.8h15.8a1 1 0 0 0 .6-1.8L11 11.5z"/><path d="M19.5 1.8c.3 1.6.9 2.2 2.5 2.5-1.6.3-2.2.9-2.5 2.5-.3-1.6-.9-2.2-2.5-2.5 1.6-.3 2.2-.9 2.5-2.5z"/></symbol>
  <symbol id="i-regle" viewBox="0 0 24 24"><path d="M2.5 15.5 15.5 2.5l6 6-13 13zM6 12l2 2M9 9l2 2M12 6l2 2"/></symbol>
 </svg>
 
@@ -30,9 +31,11 @@
   <button class="burger" data-tiroir="menu" aria-label="Ouvrir le menu"><i></i></button>
   <a class="large" href="#/boutique/nouveautes">Nouveautés</a>
   <button class="large" data-tiroir="menu">Collections</button>
+  <button class="vers-cabine" data-vto-open="fitting-room" aria-label="Cabine d'essayage"><svg aria-hidden="true"><use href="#i-cabine"/></svg><span>Cabine</span><b class="nombre-cabine" data-vto-count hidden>0</b></button>
  </div>
  <a class="mini logo" href="#/" aria-label="marwa, retour à l'accueil"></a>
  <div class="outils">
+  <button class="vers-cabine" data-vto-open="fitting-room" aria-label="Cabine d'essayage"><span>Cabine</span><b class="nombre-cabine" data-vto-count hidden>0</b><svg aria-hidden="true"><use href="#i-cabine"/></svg></button>
   <button class="chercher" data-tiroir="recherche" aria-label="Rechercher"><span id="indice">Rechercher</span><svg aria-hidden="true"><use href="#i-loupe"/></svg></button>
   <a href="#/favoris" id="lien-favoris" aria-label="Favoris"><span>Favoris</span><svg aria-hidden="true"><use href="#i-coeur"/></svg></a>
   <button data-tiroir="panier" id="bouton-panier" aria-label="Panier"><span>Panier (<b id="compte">0</b>)</span><svg aria-hidden="true"><use href="#i-sac"/></svg></button>

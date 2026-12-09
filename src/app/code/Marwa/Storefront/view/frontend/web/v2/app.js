@@ -89,6 +89,15 @@
     const nomFamille = (id) => (parFamille.get(id) ? parFamille.get(id).nom : '');
     const rangTaille = (t) => (LETTRES.includes(t) ? LETTRES.indexOf(t) : 100 + (parseFloat(t) || 0));
     const nbPieces = () => panier.reduce((s, l) => s + l.q, 0);
+    /* pièces mises en cabine (gardées par le module de la cabine) : pour un compteur dessiné après son dernier comptage */
+    const nbCabine = () => {
+        try {
+            const t = JSON.parse(localStorage.getItem('vto_fitting_room') || '[]');
+            return Array.isArray(t) ? t.length : 0;
+        } catch {
+            return 0;
+        }
+    };
     const prixLigne = (l) => (l.p > 0 ? l.p : prixVente(parRef.get(l.s)));   // l.p : prix lu dans le panier de Magento
     const totalPanier = () => panier.reduce((s, l) => s + prixLigne(l) * l.q, 0);
     const noteLivraison = (t) => (t >= SEUIL
@@ -144,7 +153,7 @@
             : '';
         return `<article class="${classes}" data-ref="${esc(a.s)}"${delai}>
 <a class="cadre" href="${lien}" tabindex="-1" aria-hidden="true"${c.j ? ` data-autre="${esc(c.j)}"` : ''}><img src="${photo(c.i, 'p')}" srcset="${photo(c.i, 'p')} 480w, ${photo(c.i, 'g')} 769w" sizes="${largeurs}" alt="" loading="lazy" decoding="async" width="480" height="720"></a>
-${etiquette ? `<span class="etiquette">${etiquette}</span>` : ''}
+<div class="coin"><button type="button" class="essai-carte" data-vto-product="${chargeCabine(a, c.i)}" aria-label="Essayer ${esc(a.n)} en cabine d'essayage">${icone('cabine')}<span>Essayer</span></button>${etiquette ? `<span class="etiquette">${etiquette}</span>` : ''}</div>
 <button type="button" class="coeur" data-favori="${esc(a.s)}" aria-pressed="${aime}" aria-label="${aime ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${icone('coeur')}</button>
 <div class="infos"><a class="nom" href="${lien}">${esc(a.n)}</a><p class="prix">${blocPrix(a)}</p>${nuances}${rang === 1 ? `<a class="lien decouvrir" href="${lien}" tabindex="-1" aria-hidden="true">Découvrir</a>` : ''}</div>
 </article>`;
@@ -293,6 +302,8 @@ ${etiquette ? `<span class="etiquette">${etiquette}</span>` : ''}
         return petite ? `<img class="fond" src="${ACTIFS}campagne/${nom}-${petite}.webp" alt="" aria-hidden="true" loading="lazy" decoding="async">` : '';
     }
 
+    const selection0 = () => cat.selection.map((s) => parRef.get(s.s)).find(Boolean);
+
     function pageAccueil() {
         page = { nom: 'accueil' };
         const nom = (ref) => (parRef.get(ref) ? parRef.get(ref).n : '');
@@ -303,6 +314,8 @@ ${etiquette ? `<span class="etiquette">${etiquette}</span>` : ''}
             return a ? `<img class="fond" src="${photo(a.c[0].i, 'p')}" alt="" aria-hidden="true" loading="lazy" decoding="async"><img src="${photo(a.c[0].i, 'g')}" srcset="${photo(a.c[0].i, 'p')} 480w, ${photo(a.c[0].i, 'g')} 769w" sizes="${moitie}" alt="" loading="lazy" decoding="async">` : '';
         };
         const piedDenim = enPied('PJDEMOCUH27');
+        // la cabine : une photo officielle en pied, dans le cadre d'une caméra
+        const modele = parRef.get('R5508H27') || (selection0() || cat.articles[0]);
         const bascule = '<div class="bascule"><button type="button" data-bascule="0" aria-pressed="true" aria-label="Première image"></button><button type="button" data-bascule="1" aria-pressed="false" aria-label="Seconde image"></button></div>';
         const selection = cat.selection.map((s) => ({ a: parRef.get(s.s), c: s.c })).filter((s) => s.a);
         const dejaVus = new Set(selection.map((s) => s.a.s));
@@ -317,7 +330,7 @@ ${etiquette ? `<span class="etiquette">${etiquette}</span>` : ''}
 <section class="scene ouverture" id="accueil" aria-label="Nouvelle collection">
  <div class="duo">
   <a href="${lienArticle('V1504H27')}">${imageCampagne('accueil-noir', `${nom('V1504H27')}, visuel de campagne`, moitie, true)}</a>
-  <a href="${lienArticle('V1505H27')}">${imageCampagne('accueil-rouge', `${nom('V1505H27')}, visuel de campagne`, moitie, true)}</a>
+  <a href="${lienArticle('V1506H27')}">${imageCampagne('accueil-rouge', `${nom('V1506H27')}, visuel de campagne`, moitie, true)}</a>
  </div>
  <div class="identite"><h1 class="logo"><span class="sr">marwa</span></h1><a class="souligne" href="#/boutique/nouveautes">Nouvelle collection</a></div>
  ${bascule}
@@ -339,6 +352,17 @@ ${etiquette ? `<span class="etiquette">${etiquette}</span>` : ''}
  </div>
  <div class="legende"><h2 id="t-denim">Denim</h2><a class="souligne" href="#/boutique/jeans">Découvrir</a></div>
  ${bascule}
+</section>
+
+<section class="vitrine-cabine" id="cabine" aria-labelledby="t-cabine">
+ <div class="vc-visuel"><img src="${photo(modele.c[0].i, 'g')}" srcset="${photo(modele.c[0].i, 'p')} 480w, ${photo(modele.c[0].i, 'g')} 769w" sizes="(max-width:767px) 100vw, 50vw" alt="" loading="lazy" decoding="async"><span class="vc-viseur" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="vc-direct" aria-hidden="true">En direct</span></div>
+ <div class="vc-texte">
+  <p class="sur">Exclusivité Marwa</p>
+  <h2 id="t-cabine">Essayez <em>avant</em> d'acheter</h2>
+  <p class="vc-phrase">Ajoutez des pièces à votre cabine, ouvrez la caméra et voyez-les sur vous, en direct.</p>
+  <button type="button" class="bouton grand" data-vto-open="fitting-room" aria-label="Ouvrir la cabine d'essayage">${icone('cabine')}<span>Ouvrir la cabine<span class="vc-complement"> d'essayage</span></span></button>
+  <p class="vc-astuce">Ou touchez ${icone('cabine')} sur une photo pour essayer la pièce.</p>
+ </div>
 </section>
 
 <section class="bloc" id="selection" aria-labelledby="t-selection">
@@ -1091,6 +1115,7 @@ ${n
 
         main.innerHTML = `<div class="fiche">
 <div class="galerie">
+ <button type="button" class="essai-photo" data-vto-product="${chargeCabine(a, photos[0].f)}" aria-label="Essayer ${esc(a.n)} en cabine d'essayage">${icone('cabine')}<span>Essayer en direct</span></button>
  <div class="rail" tabindex="-1">${photos.map((p, i) => `<button type="button" data-photo="${i}" aria-label="Agrandir la photo ${i + 1} sur ${photos.length}"><img src="${photo(p.f, 'g')}" alt="${esc(a.n)}, ${esc(c.libelle)}, ${esc(p.r)}" width="769" height="1154" decoding="async" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}></button>`).join('')}</div>
  ${photos.length > 1 ? `<div class="vignettes">${photos.map((p, i) => `<button type="button" data-vignette="${i}" aria-current="${i === 0}" aria-label="Photo ${i + 1} : ${esc(p.r)}"><img src="${photo(p.f, 'p')}" alt="" loading="lazy" width="58" height="87"></button>`).join('')}</div>` : ''}
 </div>
@@ -1107,7 +1132,7 @@ ${n
  </div>
  ${page.guide ? `<div class="guide"><button type="button" data-panneau="tailles">${icone('regle')}<span>Guide des tailles</span></button></div>` : ''}
  <div class="ajout"><button type="button" class="bouton grand" id="ajouter"${disponibles.length ? '' : ' disabled'}>${disponibles.length ? 'Ajouter au panier' : 'Épuisé'}</button></div>
- <div class="essayage"><button type="button" class="bouton clair grand" data-vto-product="${chargeCabine(a, photos[0].f)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Essayer virtuellement</span></button><p class="note">Voyez cet article sur vous, en direct avec votre caméra.</p></div>
+ <div class="essayage"><button type="button" class="bouton clair grand" data-vto-product="${chargeCabine(a, photos[0].f)}">${icone('cabine')}<span>Essayer virtuellement</span></button><p class="note">Voyez cet article sur vous, en direct avec votre caméra.</p></div>
  <div class="liens-fiche"><button type="button" data-panneau="livraison">Détails de livraison</button><button type="button" class="envie" data-favori="${esc(a.s)}" aria-pressed="${aime}">${aime ? "Retirer de ma liste d'envie" : "Ajouter à ma liste d'envie"}</button></div>
  <div class="accordeon">${volets.map(([titre, corps, ouvert]) => `<details${ouvert ? ' open' : ''}><summary>${titre}<i></i></summary><div class="contenu">${corps}</div></details>`).join('')}</div>
  ${officiel ? `<p class="officielle"><a class="lien" href="${esc(officiel)}" target="_blank" rel="noopener">Voir cet article sur marwa.com</a></p>` : ''}
@@ -1684,7 +1709,7 @@ ${sections.map(([id, titre, corps]) => `<section class="rubrique" id="aide-${id}
 <li>${lien('soldes', 'Soldes')}</li>
 <li>${lien('tout', 'Toute la collection')}</li>
 </ul></nav>
-<ul class="menu-bas"><li class="essayage"><button type="button" data-vto-open="fitting-room">Cabine d'essayage</button></li><li><button type="button" data-tiroir="recherche">Rechercher</button></li><li><a href="#/favoris">Favoris${favoris.size ? ` (${favoris.size})` : ''}</a></li><li><a href="#/panier">Panier (${nbPieces()})</a></li><li><a href="#/aide">Aide</a></li><li><a href="tel:+212660745631">+212 660745631</a></li></ul>
+<ul class="menu-bas"><li class="essayage"><button type="button" data-vto-open="fitting-room">${icone('cabine')}<span>Cabine d'essayage</span><b class="nombre-cabine" data-vto-count${nbCabine() ? '' : ' hidden'}>${nbCabine()}</b></button></li><li><button type="button" data-tiroir="recherche">Rechercher</button></li><li><a href="#/favoris">Favoris${favoris.size ? ` (${favoris.size})` : ''}</a></li><li><a href="#/panier">Panier (${nbPieces()})</a></li><li><a href="#/aide">Aide</a></li><li><a href="tel:+212660745631">+212 660745631</a></li></ul>
 </div>
 <a class="menu-photo" id="menu-photo" href="#/boutique/nouveautes" tabindex="-1" aria-hidden="true">${premiere ? `<img src="${photo(premiere, 'g')}" alt="">` : ''}<span>Nouveautés</span></a>
 </div>`;
