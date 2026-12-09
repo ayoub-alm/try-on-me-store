@@ -38,7 +38,13 @@
     const icone = (nom) => `<svg aria-hidden="true"><use href="#i-${nom}"/></svg>`;
     const lienArticle = (ref, couleur = 0) => `#/article/${fichier(ref)}${couleur > 0 ? `/${couleur}` : ''}`;
     const doux = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
+    const anime = () => !matchMedia('(prefers-reduced-motion: reduce)').matches;
     const cleAdresse = () => location.hash || '#/';
+    /* Téléphone : toutes les photos d'une même pièce se balaient au doigt (cartes, fiche, vedette, cabine, photo
+       agrandie). « Étroit » suit la largeur de l'écran, « tactile » le doigt. */
+    const ETROIT = matchMedia('(max-width: 767px)');
+    const TACTILE = matchMedia('(hover: none), (pointer: coarse)').matches;
+    const plusieursPhotos = () => TACTILE || ETROIT.matches;
 
     const memoire = {
         lire(cle, defaut) {
@@ -66,6 +72,9 @@
     const LETTRES = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL', 'TU'];
     const TRIS = [['defaut', 'Sélection'], ['prix-croissant', 'Prix croissant'], ['prix-decroissant', 'Prix décroissant'], ['nom', 'Nom']];
     const RAYONS_ACCUEIL = ['manteaux', 'vestes', 'robes', 'pullovers', 'chemises', 'pantalons', 'jeans', 'tops', 'tuniques', 'chaussures', 'echarpes'];
+    /* Démonstration de la cabine sur l'accueil : quatre robes photographiées de la même façon (même studio, même
+       cadrage), pour que la pièce change sans que la silhouette bouge. Photos officielles, dites comme telles. */
+    const TENUES = ['R5508H27', 'R5509-A-H27', 'R5513H27', 'R5504H27'];
 
     let cat = null;                  // le catalogue
     const parRef = new Map();        // référence -> article
@@ -148,15 +157,64 @@
         const delai = o.place ? ` style="transition-delay:${o.place * 80}ms"` : '';
         const etiquette = enPromo(a) ? `-${Math.round((1 - a.o / a.p) * 100)} %` : (a.f.includes('nouveautes') ? 'Nouveau' : '');
         const aime = favoris.has(a.s);
+        const coeur = `data-favori="${esc(a.s)}" aria-pressed="${aime}" aria-label="${aime ? 'Retirer des favoris' : 'Ajouter aux favoris'}"`;
+        const essai = `data-vto-product="${chargeCabine(a, c.i)}" aria-label="Essayer ${esc(a.n)} en cabine d'essayage"`;
         const nuances = a.c.length > 1
             ? `<div class="nuances">${a.c.slice(0, 5).map((x, i) => `<button type="button" class="nuance" style="${styleCouleur(x.h, x.n)}" data-nuance="${i}" aria-pressed="${i === ci}" aria-label="${esc(x.l)}" title="${esc(x.l)}"></button>`).join('')}${a.c.length > 5 ? `<span class="reste">+${a.c.length - 5}</span>` : ''}</div>`
             : '';
-        return `<article class="${classes}" data-ref="${esc(a.s)}"${delai}>
-<a class="cadre" href="${lien}" tabindex="-1" aria-hidden="true"${c.j ? ` data-autre="${esc(c.j)}"` : ''}><img src="${photo(c.i, 'p')}" srcset="${photo(c.i, 'p')} 480w, ${photo(c.i, 'g')} 769w" sizes="${largeurs}" alt="" loading="lazy" decoding="async" width="480" height="720"></a>
-<div class="coin"><button type="button" class="essai-carte" data-vto-product="${chargeCabine(a, c.i)}" aria-label="Essayer ${esc(a.n)} en cabine d'essayage">${icone('cabine')}<span>Essayer</span></button>${etiquette ? `<span class="etiquette">${etiquette}</span>` : ''}</div>
-<button type="button" class="coeur" data-favori="${esc(a.s)}" aria-pressed="${aime}" aria-label="${aime ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${icone('coeur')}</button>
-<div class="infos"><a class="nom" href="${lien}">${esc(a.n)}</a><p class="prix">${blocPrix(a)}</p>${nuances}${rang === 1 ? `<a class="lien decouvrir" href="${lien}" tabindex="-1" aria-hidden="true">Découvrir</a>` : ''}</div>
+        /* téléphone : les photos de la pièce se balaient au doigt (les suivantes arrivent quand la carte approche de
+           l'écran) ; souris : une seule photo, la seconde au survol */
+        const vues = vuesCarte(c);
+        return `<article class="${classes}" data-ref="${esc(a.s)}" data-ci="${ci}"${delai}>
+<a class="cadre" href="${lien}" tabindex="-1" aria-hidden="true"${c.j ? ` data-autre="${esc(c.j)}"` : ''}><span class="defile${vues.length > 1 ? ' multi' : ''}" data-glisse>${vues.map((v) => imageCarte(v, largeurs)).join('')}</span><span class="points">${pointsPhotos(vues.length)}</span></a>
+<div class="coin"><button type="button" class="essai-carte" ${essai}>${icone('cabine')}<span>Essayer</span></button>${etiquette ? `<span class="etiquette">${etiquette}</span>` : ''}</div>
+<button type="button" class="coeur" ${coeur}>${icone('coeur')}</button>
+<div class="infos"><a class="nom" href="${lien}">${esc(a.n)}</a><p class="prix">${blocPrix(a)}</p>${nuances}${rang === 1 ? `<p class="suite-carte"><a class="lien decouvrir" href="${lien}" tabindex="-1" aria-hidden="true">Découvrir</a><button type="button" class="lien essai-lien" ${essai}>Essayer en direct</button></p>` : ''}</div>
 </article>`;
+    }
+
+    const imageCarte = (base, largeurs) => `<img src="${photo(base, 'p')}" srcset="${photo(base, 'p')} 480w, ${photo(base, 'g')} 769w" sizes="${largeurs}" alt="" loading="lazy" decoding="async" width="480" height="720" data-f="${esc(base)}">`;
+    const pointsPhotos = (n, la = 0) => (n > 1 ? Array.from({ length: n }, (_, k) => `<i${k === la ? ' class="la"' : ''}></i>`).join('') : '');
+    const vuesCarte = (c) => (plusieursPhotos() && c.j && c.j !== c.i ? [c.i, c.j] : [c.i]);
+
+    /* Les autres photos de la pièce (dos, détail) sont dans sa fiche : elles rejoignent la carte quand elle approche
+       de l'écran, sans rien charger pour les cartes jamais vues. */
+    const observateurPhotos = 'IntersectionObserver' in window
+        ? new IntersectionObserver((entrees) => {
+            for (const e of entrees) {
+                if (!e.isIntersecting) continue;
+                observateurPhotos.unobserve(e.target);
+                completerPhotos(e.target);
+            }
+        }, { rootMargin: '700px 0px' })
+        : null;
+
+    function attendrePhotos(c) {
+        if (!observateurPhotos || c.dataset.photos) return;
+        c.dataset.photos = '1';
+        observateurPhotos.observe(c);
+    }
+
+    async function completerPhotos(c) {
+        const a = parRef.get(c.dataset.ref);
+        const defile = $('.defile', c);
+        if (!a || !defile) return;
+        const ci = Number(c.dataset.ci) || 0;
+        let f = null;
+        try {
+            f = await chargerFiche(a.s);
+        } catch {
+            return;                                    // sans la fiche, la carte garde ses deux photos
+        }
+        if (!c.isConnected || (Number(c.dataset.ci) || 0) !== ci) return;
+        const vues = $$('img', defile);
+        const deja = new Set(vues.map((i) => i.dataset.f));
+        const autres = ((f.couleurs[ci] || {}).photos || []).map((p) => p.f).filter((n) => n && !deja.has(n)).slice(0, Math.max(0, 6 - vues.length));
+        if (vues[1]) vues[1].loading = 'eager';        // la deuxième photo est prête avant le premier balayage
+        if (!autres.length) return;
+        defile.insertAdjacentHTML('beforeend', autres.map((v) => imageCarte(v, vues[0] ? vues[0].sizes : '50vw')).join(''));
+        defile.classList.add('multi');
+        $('.points', c).innerHTML = pointsPhotos(vues.length + autres.length, Math.round(defile.scrollLeft / Math.max(1, defile.clientWidth)));
     }
 
     // Rangées d'une liste : une grande photo, puis 2, une, 3, une, 2, une, 4, et on recommence (15 articles par tour).
@@ -180,7 +238,7 @@
 
     // la seconde photo d'une carte ne se charge qu'au premier survol à la souris
     function secondePhoto(cadre) {
-        if (!cadre || !cadre.dataset.autre || $('.autre', cadre)) return;
+        if (!cadre || !cadre.dataset.autre || $('.autre', cadre) || $('.defile.multi', cadre)) return;
         const premiere = $('img', cadre);
         const img = new Image();
         img.className = 'autre';
@@ -209,6 +267,7 @@
             if (observateur) observateur.observe(c);
             else c.classList.remove('voile');
         }
+        if (plusieursPhotos()) for (const c of $$('.carte', racine)) attendrePhotos(c);
     }
 
     function monterGrille({ articles, teintes = null, couleurs = null, reprise = 0 }) {
@@ -250,23 +309,46 @@
     }
 
     /* ---------- En-tête ---------- */
+    /* L'en-tête prend l'état que demande l'écran placé sous lui (data-barre) : rien = blanc sur la photo, sans
+       logo ; « passe » = blanc sur la photo, avec le logo ; « passe sombre » = noir sur une photo claire.
+       Partout ailleurs : fond de verre blanc, texte noir. « nuit » dit au reste de la page (pastille flottante
+       de la cabine) qu'on est sur un écran sombre. */
+    let repli = false;               // téléphone : l'en-tête se range quand la page descend
+    let dernierY = 0;
     function etatBarre() {
         const barre = $('#barre');
         let classes = 'encre passe';
         if (page.nom === 'accueil') {
             const y = barre.offsetHeight * 0.6;
-            for (const s of $$('.scene')) {
+            for (const s of $$('[data-barre]', main)) {
                 const r = s.getBoundingClientRect();
-                if (r.top <= y && r.bottom > y) {
-                    if (s.classList.contains('ouverture')) classes = '';
-                    else if (s.classList.contains('jeans')) classes = 'passe sombre';
-                    else classes = 'passe';
+                if (r.height && r.top <= y && r.bottom > y) {
+                    classes = s.dataset.barre;
                     break;
                 }
             }
+            majReperes();
         }
         if (classes.includes('encre') && scrollY > 4) classes += ' defile';
+        if (repli) classes += ' repli';
         if (barre.className !== classes) barre.className = classes;
+        document.documentElement.classList.toggle('nuit', !classes.includes('encre') && !classes.includes('sombre'));
+        document.documentElement.classList.toggle('repli', repli);
+    }
+
+    /* Écran large : les repères du bord droit disent quel écran de l'accueil est affiché */
+    function majReperes() {
+        const nav = $('.reperes', main);
+        if (!nav) return;
+        const milieu = innerHeight / 2;
+        let la = '';
+        for (const b of $$('button', nav)) {
+            const s = document.getElementById(b.dataset.vers);
+            const r = s ? s.getBoundingClientRect() : null;
+            if (r && r.height && r.top <= milieu && r.bottom > milieu) la = b.dataset.vers;
+        }
+        for (const b of $$('button', nav)) b.setAttribute('aria-current', String(b.dataset.vers === la));
+        nav.classList.toggle('hors', !la);
     }
 
     function majCompteurs() {
@@ -303,20 +385,19 @@
     }
 
     const selection0 = () => cat.selection.map((s) => parRef.get(s.s)).find(Boolean);
+    let vueCabine = null;            // observe l'écran de la cabine sur l'accueil
 
     function pageAccueil() {
         page = { nom: 'accueil' };
         const nom = (ref) => (parRef.get(ref) ? parRef.get(ref).n : '');
         const moitie = '(max-width:767px) 100vw, 50vw';
+        const etroit = ETROIT.matches;       // au téléphone, les grandes scènes ne sont pas affichées : rien à charger d'avance
         /* Photo officielle en pied d'un article, pour la seconde moitié d'une scène */
         const enPied = (ref) => {
             const a = parRef.get(ref);
             return a ? `<img class="fond" src="${photo(a.c[0].i, 'p')}" alt="" aria-hidden="true" loading="lazy" decoding="async"><img src="${photo(a.c[0].i, 'g')}" srcset="${photo(a.c[0].i, 'p')} 480w, ${photo(a.c[0].i, 'g')} 769w" sizes="${moitie}" alt="" loading="lazy" decoding="async">` : '';
         };
         const piedDenim = enPied('PJDEMOCUH27');
-        // la cabine : une photo officielle en pied, dans le cadre d'une caméra
-        const modele = parRef.get('R5508H27') || (selection0() || cat.articles[0]);
-        const bascule = '<div class="bascule"><button type="button" data-bascule="0" aria-pressed="true" aria-label="Première image"></button><button type="button" data-bascule="1" aria-pressed="false" aria-label="Seconde image"></button></div>';
         const selection = cat.selection.map((s) => ({ a: parRef.get(s.s), c: s.c })).filter((s) => s.a);
         const dejaVus = new Set(selection.map((s) => s.a.s));
         const nouveautes = cat.articles.filter((a) => a.f.includes('nouveautes') && !dejaVus.has(a.s)).slice(0, 8);
@@ -326,44 +407,89 @@
             return f && a ? `<a class="voile" href="#/boutique/${fichier(id)}"><div class="cadre"><img src="${photo(a.c[0].i, 'p')}" srcset="${photo(a.c[0].i, 'p')} 480w, ${photo(a.c[0].i, 'g')} 769w" sizes="(max-width:480px) 62vw, (max-width:991px) 42vw, (max-width:1199px) 25vw, 20vw" alt="" loading="lazy" decoding="async"></div><span>${esc(f.nom)}</span></a>` : '';
         }).join('');
 
+        /* Téléphone : une vedette plein écran, quatre visuels de campagne qui se balaient au doigt. Dernier champ
+           (« air ») : la tête du mannequin touche le haut de la photo ; la photo commence alors sous l'en-tête, et son
+           haut est prolongé par la couleur du ciel ou du fond de studio, au lieu de passer sous le logo et les icônes. */
+        const lames = [
+            ['accueil-rouge', '#/boutique/nouveautes', '<h1 class="logo"><span class="sr">marwa</span></h1><em>Nouvelle collection</em>', false],
+            ['accueil-noir', '#/boutique/vestes', `<b>${esc(nomFamille('vestes') || 'Vestes')}</b><em>Découvrir</em>`, false],
+            ['manteaux-portrait', '#/boutique/manteaux', '<b>Manteaux</b><em>Découvrir</em>', true],
+            ['denim-silhouette', '#/boutique/jeans', '<b>Denim</b><em>Découvrir</em>', true],
+        ].filter(([visuel]) => cat.campagne[visuel]);
+        const imageLame = (visuel, i) => {
+            const s = sourcesCampagne(visuel);
+            return `<img src="${s.src}" srcset="${s.srcset}" sizes="100vw" alt="" decoding="async" ${etroit && !i ? 'fetchpriority="high"' : 'loading="lazy"'}>`;
+        };
+
+        /* La cabine : la démonstration fait passer quatre pièces sur le même cadrage */
+        const tenues = TENUES.map((ref) => parRef.get(ref)).filter(Boolean);
+        if (!tenues.length) tenues.push(selection0() || cat.articles[0]);
+        const t0 = tenues[0];
+        /* au téléphone les pièces du miroir sont côte à côte et se balaient au doigt ; sur grand écran, la suivante
+           descend sur la précédente */
+        const photosMiroir = etroit
+            ? `<div class="ex-bande" data-glisse>${tenues.map((a) => `<img src="${photo(a.c[0].i, 'g')}" srcset="${photo(a.c[0].i, 'p')} 480w, ${photo(a.c[0].i, 'g')} 769w" sizes="100vw" alt="" loading="lazy" decoding="async">`).join('')}</div>`
+            : `<img class="ex-photo" src="${photo(t0.c[0].i, 'g')}" srcset="${photo(t0.c[0].i, 'p')} 480w, ${photo(t0.c[0].i, 'g')} 769w" sizes="34vw" alt="" loading="lazy" decoding="async">
+   <img class="ex-photo ex-arrive" alt="" aria-hidden="true" decoding="async">`;
+        const mots = ['Nouvelle collection', "Essayez avant d'acheter", "Livraison offerte à partir de 500 DHS d'achat"];
+        const bandeau = [...mots, ...mots].map((m, i) => `<span${i % mots.length === 1 ? ' class="plein si-cabine"' : ''}>${esc(m)}</span>`).join('');
+
         main.innerHTML = `
-<section class="scene ouverture" id="accueil" aria-label="Nouvelle collection">
+<section class="vedette" id="vedette" data-barre="passe" aria-label="Nouvelle collection">
+ <div class="v-cadre">
+  <div class="v-defile" data-glisse>${lames.map(([visuel, lien, texte, air], i) => `<a class="v-lame v-${visuel}${air ? ' air' : ''}" href="${lien}">${imageLame(visuel, i)}<span class="v-texte">${texte}</span></a>`).join('')}</div>
+  <div class="v-traits" aria-hidden="true">${lames.map((_, i) => `<i${i ? '' : ' class="la"'}><b></b></i>`).join('')}</div>
+ </div>
+</section>
+
+<section class="scene ouverture" id="accueil" data-barre="" aria-label="Nouvelle collection">
  <div class="duo">
-  <a href="${lienArticle('V1504H27')}">${imageCampagne('accueil-noir', `${nom('V1504H27')}, visuel de campagne`, moitie, true)}</a>
-  <a href="${lienArticle('V1506H27')}">${imageCampagne('accueil-rouge', `${nom('V1506H27')}, visuel de campagne`, moitie, true)}</a>
+  <a href="${lienArticle('V1504H27')}" data-curseur="Découvrir">${imageCampagne('accueil-noir', `${nom('V1504H27')}, visuel de campagne`, moitie, !etroit)}</a>
+  <a href="${lienArticle('V1506H27')}" data-curseur="Découvrir">${imageCampagne('accueil-rouge', `${nom('V1506H27')}, visuel de campagne`, moitie, !etroit)}</a>
  </div>
  <div class="identite"><h1 class="logo"><span class="sr">marwa</span></h1><a class="souligne" href="#/boutique/nouveautes">Nouvelle collection</a></div>
- ${bascule}
  <button type="button" class="bas" data-descendre aria-label="Voir la suite">${icone('bas')}</button>
 </section>
 
-<section class="scene ocean" id="manteaux" aria-labelledby="t-manteaux">
- <a class="plein" href="${lienArticle('M911H27', 1)}"><picture>
+<section class="experience" id="cabine" data-barre="passe" aria-labelledby="t-cabine">
+ <div class="ex-miroir">
+  <div class="ex-cadre">
+   ${photosMiroir}
+   <span class="ex-balayage" aria-hidden="true"></span>
+   <span class="ex-viseur" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+   <span class="ex-direct" aria-hidden="true">En direct</span>
+   <button type="button" class="ex-piece" data-vto-product="${chargeCabine(t0, t0.c[0].i)}" aria-label="Essayer ${esc(t0.n)} en cabine d'essayage"><img src="${photo(t0.c[0].i, 'p')}" alt="" loading="lazy" decoding="async"><span><small>À l'essai</small><b>${esc(t0.n)}</b></span><i>Essayer${icone('fleche')}</i></button>
+  </div>
+  <div class="ex-portant" role="group" aria-label="Pièces de la démonstration">${tenues.map((a, i) => `<button type="button" data-tenue="${i}" aria-pressed="${i === 0}" aria-label="${esc(a.n)}"><img src="${photo(a.c[0].i, 'p')}" alt="" loading="lazy" decoding="async"></button>`).join('')}</div>
+ </div>
+ <div class="ex-texte">
+  <p class="sur">Exclusivité Marwa</p>
+  <h2 id="t-cabine">Essayez <em>avant</em> d'acheter</h2>
+  <p class="ex-phrase">Ajoutez des pièces à votre cabine, ouvrez la caméra et voyez-les sur vous, en direct.</p>
+  <ol class="ex-etapes"><li><b>01</b><span>Choisissez vos pièces</span></li><li><b>02</b><span>Ouvrez la caméra</span></li><li><b>03</b><span>Voyez-les sur vous, en direct</span></li></ol>
+  <button type="button" class="bouton grand" data-vto-open="fitting-room" aria-label="Ouvrir la cabine d'essayage">${icone('cabine')}<span>Ouvrir la cabine<span class="vc-complement"> d'essayage</span></span></button>
+  <p class="vc-astuce">Ou touchez ${icone('cabine')} sur une photo pour essayer la pièce.</p>
+  <p class="ex-note">Démonstration : photos officielles des articles.</p>
+ </div>
+</section>
+
+<section class="scene ocean" id="manteaux" data-barre="passe" aria-labelledby="t-manteaux">
+ <a class="plein" href="${lienArticle('M911H27', 1)}" data-curseur="Découvrir"><picture>
   <source media="(max-aspect-ratio: 1/1)" srcset="${sourcesCampagne('manteaux-portrait').srcset}" sizes="100vw">
   ${imageCampagne('manteaux-paysage', `${nom('M911H27')}, visuel de campagne`, '100vw').replace(fondCampagne('manteaux-paysage'), '')}
  </picture>${fondCampagne('manteaux-paysage')}</a>
  <div class="legende"><h2 id="t-manteaux">Manteaux</h2><a class="souligne" href="#/boutique/manteaux">Découvrir</a></div>
 </section>
 
-<section class="scene jeans" id="denim" aria-labelledby="t-denim">
+<section class="scene jeans" id="denim" data-barre="passe sombre" aria-labelledby="t-denim">
  <div class="duo">
-  <a href="${lienArticle('PJDEMOCUH27')}">${imageCampagne('denim-silhouette', `${nom('PJDEMOCUH27')}, visuel de campagne`, moitie)}</a>
-  <a class="pied" href="${lienArticle('PJDEMOCUH27')}" tabindex="-1" aria-hidden="true">${piedDenim}</a>
+  <a href="${lienArticle('PJDEMOCUH27')}" data-curseur="Découvrir">${imageCampagne('denim-silhouette', `${nom('PJDEMOCUH27')}, visuel de campagne`, moitie)}</a>
+  <a class="pied" href="${lienArticle('PJDEMOCUH27')}" tabindex="-1" aria-hidden="true" data-curseur="Découvrir">${piedDenim}</a>
  </div>
  <div class="legende"><h2 id="t-denim">Denim</h2><a class="souligne" href="#/boutique/jeans">Découvrir</a></div>
- ${bascule}
 </section>
 
-<section class="vitrine-cabine" id="cabine" aria-labelledby="t-cabine">
- <div class="vc-visuel"><img src="${photo(modele.c[0].i, 'g')}" srcset="${photo(modele.c[0].i, 'p')} 480w, ${photo(modele.c[0].i, 'g')} 769w" sizes="(max-width:767px) 100vw, 50vw" alt="" loading="lazy" decoding="async"><span class="vc-viseur" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="vc-direct" aria-hidden="true">En direct</span></div>
- <div class="vc-texte">
-  <p class="sur">Exclusivité Marwa</p>
-  <h2 id="t-cabine">Essayez <em>avant</em> d'acheter</h2>
-  <p class="vc-phrase">Ajoutez des pièces à votre cabine, ouvrez la caméra et voyez-les sur vous, en direct.</p>
-  <button type="button" class="bouton grand" data-vto-open="fitting-room" aria-label="Ouvrir la cabine d'essayage">${icone('cabine')}<span>Ouvrir la cabine<span class="vc-complement"> d'essayage</span></span></button>
-  <p class="vc-astuce">Ou touchez ${icone('cabine')} sur une photo pour essayer la pièce.</p>
- </div>
-</section>
+<div class="bandeau" aria-hidden="true"><div class="bandeau-piste">${bandeau}</div></div>
 
 <section class="bloc" id="selection" aria-labelledby="t-selection">
  <div class="tete nue voile"><h2 id="t-selection">La sélection</h2><a class="lien" href="#/boutique/tout">Tout voir</a></div>
@@ -372,21 +498,18 @@
 
 <section class="bloc" aria-labelledby="t-rayons">
  <div class="tete voile"><h2 id="t-rayons">Shoppez par catégorie</h2></div>
- <div class="piste">${rayons}</div>
+ <div class="piste" data-glisse>${rayons}</div>
 </section>
 
 <section class="bloc" aria-labelledby="t-nouveautes">
  <div class="tete voile"><h2 id="t-nouveautes">Shoppez les nouveautés</h2><a class="lien" href="#/boutique/nouveautes">Voir tout</a></div>
  <div class="grille">${nouveautes.map((a) => carte(a)).join('')}</div>
 </section>
-<p class="mention note">${esc(cat.releve)} Prix et disponibilités à ces dates.</p>`;
+<p class="mention note">${esc(cat.releve)} Prix et disponibilités à ces dates.</p>
+<nav class="reperes hors" aria-label="Écrans de l'accueil"><button type="button" data-vers="accueil" aria-label="Nouvelle collection"></button><button type="button" data-vers="cabine" aria-label="Cabine d'essayage"></button><button type="button" data-vers="manteaux" aria-label="Manteaux"></button><button type="button" data-vers="denim" aria-label="Denim"></button></nav>`;
 
-        for (const duo of $$('.duo', main)) {
-            duo.addEventListener('scroll', () => {
-                const i = Math.round(duo.scrollLeft / Math.max(1, duo.clientWidth));
-                for (const b of $$('[data-bascule]', duo.parentElement)) b.setAttribute('aria-pressed', String(Number(b.dataset.bascule) === i));
-            }, { passive: true });
-        }
+        animerVedette();
+        animerCabine(tenues);
         // chaque scène s'anime quand elle entre dans l'écran
         const entree = 'IntersectionObserver' in window
             ? new IntersectionObserver((vues) => {
@@ -401,8 +524,168 @@
             if (entree) entree.observe(s);
             else s.classList.add('arrivee');
         }
+        /* l'écran de la cabine : il s'anime à l'arrivée, sa démonstration ne tourne que lorsqu'il est à l'écran, et la
+           pastille flottante de la cabine s'efface tant qu'il est là */
+        const experience = $('.experience', main);
+        if ('IntersectionObserver' in window) {
+            vueCabine = new IntersectionObserver(([v]) => {
+                experience.classList.toggle('en-vue', v.isIntersecting);
+                if (v.isIntersecting) experience.classList.add('arrivee');
+                document.documentElement.classList.toggle('cabine-en-vue', v.isIntersecting);
+            }, { threshold: 0.2 });
+            vueCabine.observe(experience);
+        } else {
+            experience.classList.add('arrivee');
+        }
         devoiler();
         return '';
+    }
+
+    /* Vedette du téléphone : le trait du visuel affiché se remplit, puis le visuel suivant arrive. L'horloge est
+       une animation de la feuille de style : sans mouvement demandé (réglage du téléphone), rien n'avance seul. */
+    function majTraits(defile) {
+        const i = Math.round(defile.scrollLeft / Math.max(1, defile.clientWidth));
+        $$('.v-traits i', defile.parentElement).forEach((t, k) => {
+            t.classList.toggle('fait', k < i);
+            t.classList.toggle('la', k === i);
+        });
+    }
+
+    function animerVedette() {
+        const defile = $('.v-defile', main);
+        if (!defile) return;
+        const zone = defile.parentElement;
+        zone.addEventListener('animationend', (e) => {
+            if (e.animationName !== 'v-remplit') return;
+            const traits = $$('.v-traits i', zone);
+            const i = Math.round(defile.scrollLeft / Math.max(1, defile.clientWidth));
+            const r = zone.getBoundingClientRect();
+            if (r.bottom < 120 || r.top > innerHeight || document.hidden || !defile.clientWidth || document.querySelector('dialog[open]')) {
+                const t = traits[i];                   // hors de l'écran : le visuel attend son tour
+                if (t) {
+                    t.classList.remove('la');
+                    void t.offsetWidth;
+                    t.classList.add('la');
+                }
+                return;
+            }
+            const suivant = (i + 1) % traits.length;
+            defile.scrollTo({ left: suivant * defile.clientWidth, behavior: suivant ? 'smooth' : 'instant' });
+        });
+        const tenir = () => zone.classList.add('tenu');
+        const lacher = () => zone.classList.remove('tenu');
+        for (const geste of ['touchstart', 'pointerdown']) defile.addEventListener(geste, tenir, { passive: true });
+        for (const geste of ['touchend', 'touchcancel', 'pointerup', 'pointercancel', 'pointerleave']) defile.addEventListener(geste, lacher, { passive: true });
+    }
+
+    /* Démonstration de la cabine : la pièce suivante descend sous une ligne de balayage, comme à l'essai.
+       Un clic sur une vignette du portant choisit la pièce ; sinon elles passent une à une. Au téléphone, les
+       pièces sont côte à côte sur une bande : elles se balaient au doigt, comme toutes les photos du site. */
+    function animerCabine(tenues) {
+        const cadre = $('.ex-cadre', main);
+        if (!cadre || tenues.length < 2) return;
+        const miroir = cadre.parentElement;
+        const bande = $('.ex-bande', cadre);
+        const base = $('.ex-photo:not(.ex-arrive)', cadre);
+        const arrive = $('.ex-arrive', cadre);
+        const piece = $('.ex-piece', cadre);
+        const boutons = $$('[data-tenue]', miroir);
+        let la = 0;
+        let occupe = false;
+        /* la pièce affichée : son étiquette (qui l'envoie en cabine) et sa vignette au portant */
+        const etiqueter = (i) => {
+            const a = tenues[i];
+            const image = a.c[0].i;
+            la = i;
+            $('img', piece).src = photo(image, 'p');
+            $('b', piece).textContent = a.n;
+            piece.setAttribute('data-vto-product', donneesCabine(a, image));
+            piece.setAttribute('aria-label', `Essayer ${a.n} en cabine d'essayage`);
+            boutons.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
+        };
+        const poser = (i) => {
+            const image = tenues[i].c[0].i;
+            etiqueter(i);
+            base.srcset = `${photo(image, 'p')} 480w, ${photo(image, 'g')} 769w`;
+            base.src = photo(image, 'g');
+            const fin = () => {
+                cadre.classList.remove('change');
+                occupe = false;
+            };
+            if (base.decode) base.decode().then(fin, fin);
+            else fin();
+        };
+        let montrer = (i) => {
+            if (occupe || i === la || !tenues[i] || !cadre.isConnected) return;
+            if (!anime()) {
+                poser(i);
+                return;
+            }
+            occupe = true;
+            const lancer = () => {
+                arrive.onload = null;
+                void cadre.offsetWidth;
+                cadre.classList.add('change');
+                setTimeout(() => poser(i), 1250);
+            };
+            arrive.onerror = () => { occupe = false; };
+            arrive.onload = lancer;
+            arrive.src = photo(tenues[i].c[0].i, 'g');
+            if (arrive.complete && arrive.naturalWidth) lancer();
+        };
+        if (bande) {
+            let attente = false;
+            let finLigne = 0;
+            bande.addEventListener('scroll', () => {
+                if (attente) return;
+                attente = true;
+                requestAnimationFrame(() => {
+                    attente = false;
+                    const i = Math.round(bande.scrollLeft / Math.max(1, bande.clientWidth));
+                    if (i === la || !tenues[i]) return;
+                    etiqueter(i);
+                    /* la ligne de balayage passe sur la nouvelle pièce, et l'attente repart de zéro */
+                    cadre.classList.remove('change');
+                    void cadre.offsetWidth;
+                    cadre.classList.add('change');
+                    clearTimeout(finLigne);
+                    finLigne = setTimeout(() => cadre.classList.remove('change'), 1250);
+                });
+            }, { passive: true });
+            montrer = (i) => {
+                if (i === la || !tenues[i] || !cadre.isConnected) return;
+                bande.scrollTo({ left: i * bande.clientWidth, behavior: i ? doux() : 'instant' });
+            };
+            /* le doigt posé sur le miroir arrête l'attente : rien ne change sous lui */
+            const tenir = () => cadre.classList.add('tenu');
+            const lacher = () => cadre.classList.remove('tenu');
+            bande.addEventListener('touchstart', tenir, { passive: true });
+            for (const geste of ['touchend', 'touchcancel']) bande.addEventListener(geste, lacher, { passive: true });
+        } else {
+            /* écran tactile large (tablette) : un balayage sur le miroir passe à la pièce suivante, ou revient */
+            let x0 = null;
+            let y0 = 0;
+            cadre.addEventListener('touchstart', (e) => {
+                x0 = e.touches.length === 1 ? e.touches[0].clientX : null;
+                y0 = e.touches.length === 1 ? e.touches[0].clientY : 0;
+            }, { passive: true });
+            cadre.addEventListener('touchend', (e) => {
+                if (x0 == null) return;
+                const dx = e.changedTouches[0].clientX - x0;
+                const dy = e.changedTouches[0].clientY - y0;
+                x0 = null;
+                if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.4) montrer((la + (dx < 0 ? 1 : -1) + tenues.length) % tenues.length);
+            }, { passive: true });
+        }
+        miroir.addEventListener('click', (e) => {
+            const b = e.target instanceof Element ? e.target.closest('[data-tenue]') : null;
+            if (b) montrer(Number(b.dataset.tenue));
+        });
+        /* l'attente entre deux pièces est une animation de la feuille de style (le trait sous le miroir) : hors de
+           l'écran, ou sans mouvement demandé, elle ne tourne pas et rien ne change seul */
+        miroir.addEventListener('animationiteration', (e) => {
+            if (e.animationName === 'ex-attente' && !document.hidden && !document.querySelector('dialog[open]')) montrer((la + 1) % tenues.length);
+        });
     }
 
     /* ---------- Rayons ---------- */
@@ -557,16 +840,28 @@ ${promos ? `<div class="filtre"><h3>Offres</h3><label><input type="checkbox" nam
         const a = c && parRef.get(c.dataset.ref);
         const i = Number(bouton.dataset.nuance);
         if (!a || !a.c[i]) return;
-        const image = $('.cadre img', c);
-        image.srcset = `${photo(a.c[i].i, 'p')} 480w, ${photo(a.c[i].i, 'g')} 769w`;
-        image.src = photo(a.c[i].i, 'p');
         const cadre = $('.cadre', c);
+        const defile = $('.defile', cadre);
+        const premiere = $('img', defile);
+        const vues = vuesCarte(a.c[i]);
+        c.dataset.ci = String(i);
+        delete c.dataset.photos;
+        defile.innerHTML = vues.map((v) => imageCarte(v, premiere ? premiere.sizes : '50vw')).join('');
+        defile.classList.toggle('multi', vues.length > 1);
+        defile.scrollLeft = 0;
+        $('.points', cadre).innerHTML = pointsPhotos(vues.length);
         const autre = $('.autre', cadre);
         if (autre) autre.remove();
         if (a.c[i].j) cadre.dataset.autre = a.c[i].j;
         else delete cadre.dataset.autre;
         for (const l of $$('a[href^="#/article/"]', c)) l.setAttribute('href', lienArticle(a.s, i));
         for (const n of $$('.nuance', c)) n.setAttribute('aria-pressed', String(n === bouton));
+        /* la cabine essaie la couleur affichée ; les autres photos de cette couleur rejoignent la carte */
+        for (const b of $$('[data-vto-product]', c)) b.setAttribute('data-vto-product', donneesCabine(a, a.c[i].i));
+        if (plusieursPhotos()) {
+            if (observateurPhotos) observateurPhotos.unobserve(c);
+            attendrePhotos(c);
+        }
     }
 
     /* ---------- Favoris et recherche ---------- */
@@ -1020,7 +1315,28 @@ ${n
        même script, même feuille de style. Le service d'essayage n'affiche le direct que dans les sites qu'il
        autorise (liste « sites_cabine » de la production) : sans cela la cabine s'ouvre, caméra seule. */
     const CABINE = { url: (MAGENTO && MAGENTO.cabine) || 'https://d3k6bpy0o4l6hz.cloudfront.net' };
-    const chargeCabine = (a, image) => esc(JSON.stringify({ id: cat.articles.indexOf(a) + 1, name: a.n, image: photo(image, 'p'), sku: a.s }));
+    const pieceCabine = (a, image) => ({ id: cat.articles.indexOf(a) + 1, name: a.n, image: photo(image, 'p'), sku: a.s });
+    const donneesCabine = (a, image) => JSON.stringify(pieceCabine(a, image));     // pour un attribut posé par le script
+    const chargeCabine = (a, image) => esc(donneesCabine(a, image));               // pour un attribut écrit dans du HTML
+
+    /* « À essayer aussi », dans la cabine : l'article regardé et ses voisins de rayon, puis les quatre pièces de
+       la démonstration, puis la sélection de l'accueil. La cabine retire d'elle-même celles déjà mises de côté. */
+    function suggestionsCabine() {
+        const vues = new Set();
+        const liste = [];
+        const prendre = (a, ci = 0) => {
+            if (!a || vues.has(a.s) || liste.length >= 8) return;
+            vues.add(a.s);
+            liste.push(pieceCabine(a, (a.c[ci] || a.c[0]).i));
+        };
+        if (page.nom === 'article') {
+            prendre(page.a, page.couleur);
+            cat.articles.filter((x) => x.k === page.a.k).slice(0, 4).forEach((x) => prendre(x));
+        }
+        for (const ref of TENUES) prendre(parRef.get(ref));
+        for (const s of cat.selection) prendre(parRef.get(s.s), s.c);
+        return liste;
+    }
 
     async function poserCabine() {
         try {
@@ -1042,10 +1358,15 @@ ${n
                 document.head.appendChild(script);
             });
             delete window.define;
-            const cabine = fabrique({ camera: { facingMode: 'user', mirror: true }, api: { enabled: false, url: '', interval: 1500 }, live: { enabled: true, url: CABINE.url } }, $('[data-vto-modal]'));
-            /* un tiroir ouvert (menu, recherche) passe devant toute la page : il se ferme quand la cabine s'ouvre */
+            const reglage = { camera: { facingMode: 'user', mirror: true }, api: { enabled: false, url: '', interval: 1500 }, live: { enabled: true, url: CABINE.url, suggestions: suggestionsCabine() } };
+            const cabine = fabrique(reglage, $('[data-vto-modal]'));
+            /* un tiroir ouvert (menu, recherche, panier) passe devant toute la page : il se ferme quand la cabine
+               s'ouvre ; « À essayer aussi » est alors refait d'après la page où se trouve la cliente */
             document.addEventListener('click', (e) => {
-                if (e.target.closest && e.target.closest('[data-vto-product], [data-vto-open]')) fermerTout();
+                if (!(e.target.closest && e.target.closest('[data-vto-product], [data-vto-open]'))) return;
+                fermerTout();
+                reglage.live.suggestions = suggestionsCabine();
+                if (cabine.renderSuggestions) cabine.renderSuggestions();
             }, true);
             /* « Ajouter au panier » de la cabine : ici il mène à la fiche de l'article, où la taille se choisit */
             $('[data-vto-modal] [data-role="add-to-cart"]').addEventListener('click', (e) => {
@@ -1055,6 +1376,21 @@ ${n
                 window.MarwaTryOn.close();
                 location.hash = lienArticle(article.s);
             }, true);
+            /* téléphone : quand une pièce entre dans « Vos articles » hors de l'écran (ajoutée depuis « À essayer aussi »,
+               plus loin dans la bande), la bande glisse jusqu'à elle. La liste du module est seulement observée. */
+            const plateau = $('[data-vto-modal] .vto-tray');
+            const vosArticles = plateau && plateau.querySelector('[data-role="tray"]');
+            if (vosArticles) {
+                new MutationObserver(() => {
+                    if (!ETROIT.matches || !plateau.offsetWidth || plateau.classList.contains('is-expanded')) return;
+                    const piece = vosArticles.querySelector('.is-active') || vosArticles.lastElementChild;
+                    if (!piece) return;
+                    const avant = piece.offsetLeft - 16;
+                    const apres = piece.offsetLeft + piece.offsetWidth + 16 - plateau.clientWidth;
+                    if (plateau.scrollLeft > avant) plateau.scrollTo({ left: Math.max(0, avant), behavior: doux() });
+                    else if (plateau.scrollLeft < apres) plateau.scrollTo({ left: apres, behavior: doux() });
+                }).observe(vosArticles, { childList: true });
+            }
             document.documentElement.classList.add('cabine-prete');
         } catch (erreur) {
             console.error(erreur);   // sans cabine, le site marche : ses boutons restent cachés
@@ -1062,6 +1398,8 @@ ${n
     }
 
     /* ---------- Fiche article ---------- */
+    let vueAjout = null;             // téléphone : dit si le bouton « Ajouter au panier » de la page est à l'écran
+
     async function chargerFiche(ref) {
         if (!fiches.has(ref)) {
             const r = await fetch(`${DONNEES}donnees/fiches/${fichier(ref)}.json`);
@@ -1116,8 +1454,8 @@ ${n
         main.innerHTML = `<div class="fiche">
 <div class="galerie">
  <button type="button" class="essai-photo" data-vto-product="${chargeCabine(a, photos[0].f)}" aria-label="Essayer ${esc(a.n)} en cabine d'essayage">${icone('cabine')}<span>Essayer en direct</span></button>
- <div class="rail" tabindex="-1">${photos.map((p, i) => `<button type="button" data-photo="${i}" aria-label="Agrandir la photo ${i + 1} sur ${photos.length}"><img src="${photo(p.f, 'g')}" alt="${esc(a.n)}, ${esc(c.libelle)}, ${esc(p.r)}" width="769" height="1154" decoding="async" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}></button>`).join('')}</div>
- ${photos.length > 1 ? `<div class="vignettes">${photos.map((p, i) => `<button type="button" data-vignette="${i}" aria-current="${i === 0}" aria-label="Photo ${i + 1} : ${esc(p.r)}"><img src="${photo(p.f, 'p')}" alt="" loading="lazy" width="58" height="87"></button>`).join('')}</div>` : ''}
+ <div class="rail" tabindex="-1" data-glisse>${photos.map((p, i) => `<button type="button" data-photo="${i}" aria-label="Agrandir la photo ${i + 1} sur ${photos.length}"><img src="${photo(p.f, 'g')}" alt="${esc(a.n)}, ${esc(c.libelle)}, ${esc(p.r)}" width="769" height="1154" decoding="async" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}></button>`).join('')}</div>
+ ${photos.length > 1 ? `<div class="vignettes">${photos.map((p, i) => `<button type="button" data-vignette="${i}" aria-current="${i === 0}" aria-label="Photo ${i + 1} : ${esc(p.r)}"><img src="${photo(p.f, 'p')}" alt="" loading="lazy" width="58" height="87"></button>`).join('')}</div><span class="compte-photos" aria-hidden="true"><b>1</b> / ${photos.length}</span>` : ''}
 </div>
 <div class="resume">
  <ol class="fil"><li><a href="#/">Accueil</a></li>${famille ? `<li><a href="#/boutique/${fichier(famille.id)}">${esc(famille.nom)}</a></li>` : ''}<li aria-current="page">${esc(a.n)}</li></ol>
@@ -1131,7 +1469,7 @@ ${n
   <p class="erreur" id="erreur-taille" role="alert" hidden>Choisissez une taille.</p>
  </div>
  ${page.guide ? `<div class="guide"><button type="button" data-panneau="tailles">${icone('regle')}<span>Guide des tailles</span></button></div>` : ''}
- <div class="ajout"><button type="button" class="bouton grand" id="ajouter"${disponibles.length ? '' : ' disabled'}>${disponibles.length ? 'Ajouter au panier' : 'Épuisé'}</button></div>
+ <div class="ajout"><button type="button" class="bouton grand" id="ajouter" data-ajouter${disponibles.length ? '' : ' disabled'}>${disponibles.length ? 'Ajouter au panier' : 'Épuisé'}</button></div>
  <div class="essayage"><button type="button" class="bouton clair grand" data-vto-product="${chargeCabine(a, photos[0].f)}">${icone('cabine')}<span>Essayer virtuellement</span></button><p class="note">Voyez cet article sur vous, en direct avec votre caméra.</p></div>
  <div class="liens-fiche"><button type="button" data-panneau="livraison">Détails de livraison</button><button type="button" class="envie" data-favori="${esc(a.s)}" aria-pressed="${aime}">${aime ? "Retirer de ma liste d'envie" : "Ajouter à ma liste d'envie"}</button></div>
  <div class="accordeon">${volets.map(([titre, corps, ouvert]) => `<details${ouvert ? ' open' : ''}><summary>${titre}<i></i></summary><div class="contenu">${corps}</div></details>`).join('')}</div>
@@ -1141,7 +1479,11 @@ ${n
 ${voisins.length ? `<section class="famille" aria-labelledby="t-famille">
  <div class="tete">${famille ? `<span class="sur">${esc(famille.nom)}</span>` : ''}<h2 id="t-famille">De la même famille</h2>${famille ? `<a class="lien" href="#/boutique/${fichier(famille.id)}">Voir tout</a>` : ''}</div>
  <div class="grille">${voisins.map((x) => carte(x)).join('')}</div>
-</section>` : ''}`;
+</section>` : ''}
+<div class="barre-achat" role="group" aria-label="Acheter cet article">
+ <button type="button" class="ba-essai" data-vto-product="${chargeCabine(a, photos[0].f)}" aria-label="Essayer ${esc(a.n)} en cabine d'essayage">${icone('cabine')}<span>Essayer</span></button>
+ <button type="button" class="ba-ajout" data-ajouter${disponibles.length ? '' : ' disabled'}><span>${disponibles.length ? 'Ajouter au panier' : 'Épuisé'}</span><b>${prix(promo ? f.promo : f.prix)}</b></button>
+</div>`;
 
         const rail = $('.rail', main);
         let attente = false;
@@ -1152,8 +1494,18 @@ ${voisins.length ? `<section class="famille" aria-labelledby="t-famille">
                 attente = false;
                 const i = Math.round(rail.scrollLeft / Math.max(1, rail.clientWidth));
                 for (const b of $$('.vignettes button', main)) b.setAttribute('aria-current', String(Number(b.dataset.vignette) === i));
+                const compte = $('.compte-photos b', main);
+                if (compte) compte.textContent = i + 1;
             });
         }, { passive: true });
+        /* téléphone : la barre d'achat reste sous le pouce ; elle se range quand le bouton de la page est à l'écran */
+        if (vueAjout) vueAjout.disconnect();
+        vueAjout = null;
+        if ('IntersectionObserver' in window) {
+            const barreAchat = $('.barre-achat', main);
+            vueAjout = new IntersectionObserver(([v]) => barreAchat.classList.toggle('rangee', v.isIntersecting));
+            vueAjout.observe($('.ajout', main));
+        }
         devoiler();
     }
 
@@ -1181,27 +1533,40 @@ ${voisins.length ? `<section class="famille" aria-labelledby="t-famille">
         $('#erreur-taille').hidden = true;
     }
 
+    /* Photo agrandie : toutes les photos de la couleur sont côte à côte sur une bande. Elles se balaient au doigt
+       (ou se tirent à la souris) ; un toucher agrandit la photo affichée ; les flèches et le clavier passent de
+       l'une à l'autre. */
     function ouvrirLoupe(i) {
         if (!page.photos || !page.photos.length) return;
-        page.vueLoupe = Math.max(0, Math.min(page.photos.length - 1, i));
-        majLoupe();
+        const n = page.photos.length;
+        page.vueLoupe = Math.max(0, Math.min(n - 1, i));
+        const bande = $('.loupe-bande', loupe);
+        bande.innerHTML = page.photos.map((p, k) => `<div class="loupe-vue"><img src="${photo(p.f, 'g')}" alt="${esc(page.a.n)}, ${esc(p.r)}" decoding="async"${k === page.vueLoupe ? '' : ' loading="lazy"'}></div>`).join('');
+        for (const b of $$('.tour', loupe)) b.hidden = n < 2;
+        majCompteLoupe();
         if (!loupe.open) loupe.showModal();
+        bande.scrollTo({ left: page.vueLoupe * bande.clientWidth, behavior: 'instant' });
     }
 
-    function majLoupe() {
-        const p = page.photos[page.vueLoupe];
-        const image = $('img', loupe);
-        image.classList.remove('agrandie');
-        image.src = photo(p.f, 'g');
-        image.alt = `${page.a.n}, ${p.r}`;
-        for (const b of $$('.tour', loupe)) b.hidden = page.photos.length < 2;
-        loupe.scrollTo(0, 0);
+    function majCompteLoupe() {
+        $('.loupe-compte', loupe).textContent = page.photos.length > 1 ? `${page.vueLoupe + 1} / ${page.photos.length}` : '';
+    }
+
+    /* la bande a défilé : la photo affichée change, une photo agrandie reprend sa taille */
+    function vueLoupe(i) {
+        if (!page.photos || !page.photos[i] || i === page.vueLoupe) return;
+        page.vueLoupe = i;
+        for (const image of $$('img.agrandie', loupe)) image.classList.remove('agrandie');
+        majCompteLoupe();
     }
 
     function tournerLoupe(pas) {
         if (!loupe.open || !page.photos || page.photos.length < 2) return;
-        page.vueLoupe = (page.vueLoupe + pas + page.photos.length) % page.photos.length;
-        majLoupe();
+        const bande = $('.loupe-bande', loupe);
+        const n = page.photos.length;
+        const vers = (page.vueLoupe + pas + n) % n;
+        /* de la dernière à la première (et l'inverse) : sans repasser devant toutes les autres */
+        bande.scrollTo({ left: vers * bande.clientWidth, behavior: Math.abs(vers - page.vueLoupe) === 1 ? doux() : 'instant' });
     }
 
     /* ---------- Panier ---------- */
@@ -1352,6 +1717,11 @@ ${panier.length ? `<div class="partage">
     function ajouterAuPanier() {
         if (page.nom !== 'article') return;
         if (!page.taille) {
+            /* téléphone : les tailles montent dans une feuille, et celle qui est touchée met l'article au panier */
+            if (ETROIT.matches && $('.taille:not([disabled])', main)) {
+                ouvrirTiroir('pointure');
+                return;
+            }
             $('#erreur-taille').hidden = false;
             const premiere = $('.taille:not([disabled])', main);
             if (premiere) premiere.focus();
@@ -1499,8 +1869,7 @@ ${panier.length ? `<div class="partage">
 
     async function ajouterMagento() {
         const { ref, couleur: ci, taille, f } = page;
-        const bouton = $('#ajouter');
-        if (bouton) bouton.disabled = true;
+        for (const b of $$('[data-ajouter]', main)) b.disabled = true;
         try {
             const p = await lirePont();
             const produit = p.produits[ref];
@@ -1521,8 +1890,7 @@ ${panier.length ? `<div class="partage">
             console.error(erreur);
             annoncer("Cet article n'a pas pu être ajouté au panier");
         }
-        const apres = $('#ajouter');
-        if (apres && page.nom === 'article') apres.disabled = false;
+        if (page.nom === 'article' && page.ref === ref) for (const b of $$('[data-ajouter]', main)) b.disabled = false;
     }
 
     async function quantiteMagento(i, quantite, retour) {
@@ -1702,6 +2070,7 @@ ${sections.map(([id, titre, corps]) => `<section class="rubrique" id="aide-${id}
         const premiere = apercu('nouveautes');
         return `<div class="menu-plan">
 <div class="menu-liste">
+<button type="button" class="menu-cabine" data-vto-open="fitting-room">${icone('cabine')}<span><b>Cabine d'essayage</b><small>Essayez en direct, avec votre caméra</small></span><b class="nombre-cabine" data-vto-count${nbCabine() ? '' : ' hidden'}>${nbCabine()}</b>${icone('fleche')}</button>
 <nav aria-label="Rayons"><ul class="menu">
 <li>${lien('nouveautes', 'Nouveautés')}</li>
 <li><span>Vêtements</span><ul class="deux">${liens('Vêtements')}</ul></li>
@@ -1709,7 +2078,7 @@ ${sections.map(([id, titre, corps]) => `<section class="rubrique" id="aide-${id}
 <li>${lien('soldes', 'Soldes')}</li>
 <li>${lien('tout', 'Toute la collection')}</li>
 </ul></nav>
-<ul class="menu-bas"><li class="essayage"><button type="button" data-vto-open="fitting-room">${icone('cabine')}<span>Cabine d'essayage</span><b class="nombre-cabine" data-vto-count${nbCabine() ? '' : ' hidden'}>${nbCabine()}</b></button></li><li><button type="button" data-tiroir="recherche">Rechercher</button></li><li><a href="#/favoris">Favoris${favoris.size ? ` (${favoris.size})` : ''}</a></li><li><a href="#/panier">Panier (${nbPieces()})</a></li><li><a href="#/aide">Aide</a></li><li><a href="tel:+212660745631">+212 660745631</a></li></ul>
+<ul class="menu-bas"><li><button type="button" data-tiroir="recherche">Rechercher</button></li><li><a href="#/favoris">Favoris${favoris.size ? ` (${favoris.size})` : ''}</a></li><li><a href="#/panier">Panier (${nbPieces()})</a></li><li><a href="#/aide">Aide</a></li><li><a href="tel:+212660745631">+212 660745631</a></li></ul>
 </div>
 <a class="menu-photo" id="menu-photo" href="#/boutique/nouveautes" tabindex="-1" aria-hidden="true">${premiere ? `<img src="${photo(premiere, 'g')}" alt="">` : ''}<span>Nouveautés</span></a>
 </div>`;
@@ -1775,6 +2144,14 @@ ${sections.map(([id, titre, corps]) => `<section class="rubrique" id="aide-${id}
         }
     }
 
+    /* Téléphone : « Ajouter au panier » sans taille choisie fait monter les tailles */
+    function corpsTailles() {
+        if (page.nom !== 'article') return '';
+        const c = page.f.couleurs[page.couleur];
+        return `<div class="tailles-feuille" role="group" aria-label="Taille">${page.f.tailles.map((t) => `<button type="button" class="taille" data-taille-ajout="${esc(t)}"${c.tailles[t] ? '' : ` disabled aria-label="${esc(t)}, épuisé"`}>${esc(t)}</button>`).join('')}</div>
+${page.guide ? '<p class="suite-feuille"><button type="button" class="lien" data-panneau="tailles">Guide des tailles</button></p>' : ''}`;
+    }
+
     const TIROIRS = {
         menu: { classe: 'gauche', titre: () => 'Menu', corps: corpsMenu },
         filtres: { classe: '', titre: () => 'Filtres', corps: corpsFiltres },
@@ -1782,12 +2159,14 @@ ${sections.map(([id, titre, corps]) => `<section class="rubrique" id="aide-${id}
         panier: { classe: 'ample', titre: titrePanier, corps: corpsPanier },
         tailles: { classe: 'panneau', titre: () => 'Guide des tailles', corps: () => `<div class="texte">${guideTailles(page.guide)}</div>` },
         livraison: { classe: 'panneau', titre: () => 'Détails de livraison', corps: () => `<div class="texte">${LIVRAISON}<h3>Échanges et retours</h3>${RETOURS}<p><a href="#/aide/contact">Contacter le service client</a></p></div>` },
+        pointure: { classe: 'feuille', titre: () => 'Choisissez votre taille', corps: corpsTailles },
     };
 
     function ouvrirTiroir(genre) {
         const t = TIROIRS[genre];
         if (!t || !cat) return;
         if (genre === 'filtres' && page.nom !== 'boutique') return;
+        if (genre === 'pointure' && page.nom !== 'article') return;
         if (tiroir.open) tiroir.close();
         tiroir.className = t.classe;
         tiroir.dataset.genre = genre;
@@ -1823,6 +2202,10 @@ ${sections.map(([id, titre, corps]) => `<section class="rubrique" id="aide-${id}
         const [nom = '', a = '', b = ''] = lireAdresse();
         const memo = viaLien ? null : positions.get(cleAdresse()) || null;
         liste = null;
+        for (const o of [vueCabine, vueAjout]) if (o) o.disconnect();
+        vueCabine = null;
+        vueAjout = null;
+        document.documentElement.classList.remove('cabine-en-vue');
         let titre = '';
         try {
             if (nom === '') titre = pageAccueil();
@@ -1850,6 +2233,10 @@ ${sections.map(([id, titre, corps]) => `<section class="rubrique" id="aide-${id}
         const cible = !memo && page.ancre ? document.getElementById(page.ancre) : null;
         if (cible) cible.scrollIntoView({ behavior: 'instant', block: 'start' });
         else scrollTo({ top: memo ? memo.y : 0, behavior: 'instant' });
+        repli = false;
+        dernierY = Math.max(0, scrollY);
+        /* fiche et commande : la pastille flottante de la cabine (grand écran) laisse la place à la page */
+        document.body.classList.toggle('sans-bulle', page.nom === 'article' || page.nom === 'commande');
         etatBarre();
         if (viaLien) main.focus({ preventScroll: true });
     }
@@ -1921,14 +2308,21 @@ ${sections.map(([id, titre, corps]) => `<section class="rubrique" id="aide-${id}
                 panier.splice(Number(d.retirer), 1);
                 apresPanier();
             }
-        } else if ('bascule' in d) {
-            const duo = $('.duo', el.closest('.scene'));
-            if (duo) duo.scrollTo({ left: Number(d.bascule) * duo.clientWidth, behavior: doux() });
         } else if ('descendre' in d) {
-            const suivante = el.closest('.scene').nextElementSibling;
+            /* l'écran suivant affiché (celui de la cabine reste caché tant qu'elle n'est pas chargée) */
+            let suivante = el.closest('.scene').nextElementSibling;
+            while (suivante && !suivante.getBoundingClientRect().height) suivante = suivante.nextElementSibling;
             if (suivante) suivante.scrollIntoView({ behavior: doux(), block: 'start' });
+        } else if ('vers' in d) {
+            const ecran = document.getElementById(d.vers);
+            if (ecran) ecran.scrollIntoView({ behavior: doux(), block: 'start' });
+        } else if ('tailleAjout' in d) {
+            if (page.nom !== 'article') return;
+            if (page.taille !== d.tailleAjout) choisirTaille(d.tailleAjout);
+            tiroir.close();
+            ajouterAuPanier();
         } else if (el.id === 'suite') suite();
-        else if (el.id === 'ajouter') ajouterAuPanier();
+        else if ('ajouter' in d) ajouterAuPanier();
         else if (el.id === 'effacer-filtres') oterFiltre('tout');
     }
 
@@ -1988,10 +2382,161 @@ ${sections.map(([id, titre, corps]) => `<section class="rubrique" id="aide-${id}
         requestAnimationFrame(() => {
             trame = false;
             if (!cat) return;
+            /* téléphone : l'en-tête se range quand la page descend, et revient dès qu'elle remonte */
+            const y = Math.max(0, scrollY);
+            if (!ETROIT.matches || y < 80) repli = false;
+            else if (y > dernierY + 6) repli = true;
+            else if (y < dernierY - 6) repli = false;
+            dernierY = y;
             etatBarre();
             positions.set(cleAdresse(), { y: scrollY, n: liste ? liste.affiches : 0 });
             remplir();
         });
+    }
+
+    /* ---------- Gestes : photos qui se balaient, feuilles ---------- */
+    /* Les points d'une carte et les traits de la vedette suivent la photo affichée. Le défilement d'une liste ne
+       remonte pas la page : il est écouté à la descente. */
+    const glissent = new WeakSet();
+    function surGlisse(e) {
+        const el = e.target;
+        if (!(el instanceof Element) || glissent.has(el)) return;
+        const genre = ['defile', 'v-defile', 'loupe-bande'].find((c) => el.classList.contains(c));
+        if (!genre) return;
+        glissent.add(el);
+        requestAnimationFrame(() => {
+            glissent.delete(el);
+            const i = Math.round(el.scrollLeft / Math.max(1, el.clientWidth));
+            if (genre === 'v-defile') majTraits(el);
+            else if (genre === 'loupe-bande') vueLoupe(i);
+            else {
+                const points = el.nextElementSibling;
+                if (points) [...points.children].forEach((p, k) => p.classList.toggle('la', k === i));
+            }
+        });
+    }
+
+    /* À la souris, une liste qui se balaie au doigt se tire : photos d'une carte ou d'une fiche, rayons. Le clic qui
+       termine le geste n'ouvre rien. */
+    function glisserSouris() {
+        let zone = null;
+        let x0 = 0;
+        let depart = 0;
+        let aimantee = false;
+        let tire = false;
+        let vientDeTirer = false;
+        document.addEventListener('pointerdown', (e) => {
+            if (e.pointerType !== 'mouse' || e.button !== 0 || !(e.target instanceof Element)) return;
+            const el = e.target.closest('[data-glisse]');
+            if (!el || el.scrollWidth <= el.clientWidth + 1) return;
+            zone = el;
+            x0 = e.clientX;
+            depart = el.scrollLeft;
+            tire = false;
+            aimantee = getComputedStyle(el).scrollSnapType.includes('mandatory');
+        });
+        document.addEventListener('pointermove', (e) => {
+            if (!zone) return;
+            const dx = e.clientX - x0;
+            if (!tire && Math.abs(dx) < 6) return;
+            if (!tire) {
+                tire = true;
+                zone.classList.add('tire');
+            }
+            zone.scrollLeft = depart - dx;
+        });
+        const fin = () => {
+            if (!zone) return;
+            const el = zone;
+            zone = null;
+            if (!tire) return;
+            vientDeTirer = true;
+            setTimeout(() => { vientDeTirer = false; }, 80);
+            if (!aimantee) {
+                el.classList.remove('tire');
+                return;
+            }
+            /* une photo par écran : la liste finit sur la photo vers laquelle elle a été tirée */
+            const l = Math.max(1, el.clientWidth);
+            const dx = el.scrollLeft - depart;
+            const vers = Math.round(depart / l) + (Math.abs(dx) > l * 0.12 ? Math.sign(dx) : 0);
+            const derniere = Math.round((el.scrollWidth - l) / l);
+            el.scrollTo({ left: Math.max(0, Math.min(derniere, vers)) * l, behavior: doux() });
+            setTimeout(() => el.classList.remove('tire'), 420);
+        };
+        document.addEventListener('pointerup', fin);
+        document.addEventListener('pointercancel', fin);
+        document.addEventListener('click', (e) => {
+            if (!vientDeTirer) return;
+            vientDeTirer = false;
+            e.preventDefault();
+            e.stopImmediatePropagation();
+        }, true);
+        document.addEventListener('dragstart', (e) => {
+            if (e.target instanceof Element && e.target.closest('[data-glisse]')) e.preventDefault();
+        });
+    }
+
+    /* Téléphone : une feuille montée du bas se referme d'un balayage vers le bas, par sa poignée ou par son
+       contenu quand il est déjà tout en haut */
+    function gestesFeuille() {
+        let y0 = null;
+        let dy = 0;
+        tiroir.addEventListener('touchstart', (e) => {
+            y0 = null;
+            if (!ETROIT.matches || tiroir.classList.contains('haut') || tiroir.classList.contains('gauche') || e.touches.length !== 1 || !(e.target instanceof Element)) return;
+            const surPoignee = e.touches[0].clientY - tiroir.getBoundingClientRect().top < 56;
+            if (!surPoignee && (tiroir.scrollTop > 0 || e.target.closest('input, select, textarea, [data-glisse]'))) return;
+            y0 = e.touches[0].clientY;
+            dy = 0;
+        }, { passive: true });
+        tiroir.addEventListener('touchmove', (e) => {
+            if (y0 == null) return;
+            dy = e.touches[0].clientY - y0;
+            tiroir.style.transition = 'none';
+            tiroir.style.transform = dy > 0 ? `translateY(${dy}px)` : '';
+        }, { passive: true });
+        const fin = () => {
+            if (y0 == null) return;
+            y0 = null;
+            tiroir.style.transition = '';
+            tiroir.style.transform = '';
+            if (dy > 110) tiroir.close();
+            dy = 0;
+        };
+        tiroir.addEventListener('touchend', fin);
+        tiroir.addEventListener('touchcancel', fin);
+    }
+
+    /* Souris : sur les grandes photos de l'accueil, le pointeur devient un rond qui dit où mène le clic */
+    function curseurScenes() {
+        if (!matchMedia('(hover: hover) and (pointer: fine)').matches || !anime()) return;
+        const rond = document.createElement('div');
+        rond.id = 'curseur';
+        rond.setAttribute('aria-hidden', 'true');
+        document.body.append(rond);
+        document.documentElement.classList.add('curseur-pret');
+        let x = 0;
+        let y = 0;
+        let attente = false;
+        const poser = () => {
+            attente = false;
+            rond.style.transform = `translate(${x}px, ${y}px)`;
+        };
+        addEventListener('pointermove', (e) => {
+            if (e.pointerType !== 'mouse') return;
+            x = e.clientX;
+            y = e.clientY;
+            const zone = e.target instanceof Element ? e.target.closest('[data-curseur]') : null;
+            if (zone && rond.textContent !== zone.dataset.curseur) rond.textContent = zone.dataset.curseur;
+            rond.classList.toggle('la', Boolean(zone));
+            if (!attente) {
+                attente = true;
+                requestAnimationFrame(poser);
+            }
+        }, { passive: true });
+        addEventListener('scroll', () => rond.classList.remove('la'), { passive: true });
+        document.documentElement.addEventListener('pointerleave', () => rond.classList.remove('la'));
     }
 
     /* ---------- Démarrage ---------- */
@@ -2034,6 +2579,12 @@ ${sections.map(([id, titre, corps]) => `<section class="rubrique" id="aide-${id}
         document.addEventListener('keydown', surTouche);
         document.addEventListener('pointerover', surSurvol);
         document.addEventListener('focusin', surSurvol);
+        document.addEventListener('scroll', surGlisse, { capture: true, passive: true });
+        glisserSouris();
+        gestesFeuille();
+        curseurScenes();
+        /* du téléphone au grand écran (fenêtre redimensionnée, tablette tournée) : la page est redessinée pour sa taille */
+        ETROIT.addEventListener('change', () => { if (cat) router(); });
         setInterval(tournerIndice, 2800);
         addEventListener('hashchange', router);
         /* retour depuis la commande de Magento sur une page gardée en mémoire : le panier a pu changer */
