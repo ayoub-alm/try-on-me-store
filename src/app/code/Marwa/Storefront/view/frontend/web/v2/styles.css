@@ -117,7 +117,35 @@ html.demarrage #barre { transition: none; }
     #barre .chercher { width: 104px; }
 }
 
-/* ---------- Cabine d'essayage sur la fiche (en-tête, accueil, menu et fenêtre : en fin de feuille) ---------- */
+/* Accueil de l'ordinateur (celui de midi, 09/12/2026) : la cabine juste après les scènes, photo en pied dans le
+   cadre d'une caméra. Au téléphone, l'accueil montre l'écran noir de la cabine (en fin de feuille). */
+.vitrine-cabine { display: none; }
+html.cabine-prete .vitrine-cabine { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; }
+.vc-visuel { position: relative; overflow: hidden; aspect-ratio: 4 / 5; background: var(--doux); }
+.vc-visuel img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+.vc-viseur { position: absolute; inset: 7%; pointer-events: none; }
+.vc-viseur i { position: absolute; width: 34px; height: 34px; border: 0 solid #fff; }
+.vc-viseur i:nth-child(1) { top: 0; left: 0; border-width: 2px 0 0 2px; }
+.vc-viseur i:nth-child(2) { top: 0; right: 0; border-width: 2px 2px 0 0; }
+.vc-viseur i:nth-child(3) { bottom: 0; left: 0; border-width: 0 0 2px 2px; }
+.vc-viseur i:nth-child(4) { bottom: 0; right: 0; border-width: 0 2px 2px 0; }
+.vc-direct { position: absolute; top: calc(7% + 14px); left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 5px; background: rgba(0, 0, 0, .55); color: #fff; font-size: var(--t10); letter-spacing: .12em; text-transform: uppercase; }
+.vc-direct::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #fff; }
+.vc-texte { padding: 48px clamp(24px, 7vw, 120px); text-align: center; }
+.vc-texte .sur { margin: 0 0 18px; color: var(--gris); font-size: var(--t11); letter-spacing: .12em; text-transform: uppercase; }
+.vc-texte h2 { margin: 0; font-size: clamp(32px, 4.4vw, 64px); font-weight: 300; line-height: 1.04; letter-spacing: .01em; text-transform: uppercase; }
+.vc-texte h2 em { font-style: normal; color: transparent; -webkit-text-stroke: 1px #000; }
+.vc-phrase { max-width: 380px; margin: 22px auto 30px; color: #333; font-size: var(--t13); line-height: 1.6; }
+.vc-texte .bouton { gap: 12px; max-width: 380px; margin: 0 auto; }
+.vc-texte .bouton svg { width: 20px; height: 20px; stroke-width: 1.3; }
+.vc-astuce { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 16px 0 0; color: var(--gris); font-size: var(--t11); }
+.vc-astuce svg { width: 15px; height: 15px; stroke-width: 1.3; }
+@media (prefers-reduced-motion: no-preference) {
+    .vc-direct::before { animation: vc-pouls 1.6s ease-in-out infinite; }
+}
+@keyframes vc-pouls { 50% { opacity: .25; } }
+
+/* ---------- Cabine d'essayage sur la fiche (en-tête, écran noir de l'accueil au téléphone, menu et fenêtre : en fin de feuille) ---------- */
 /* Fiche : l'étiquette « Essayer en direct » sur la photo, et le bouton sous « Ajouter au panier » */
 .essai-photo {
     position: absolute; top: 16px; left: 16px; z-index: 6; display: none; align-items: center; gap: 8px; padding: 9px 13px 8px 11px;
@@ -897,7 +925,7 @@ html.cabine-prete #barre .gauche .vers-cabine {
     #barre:not(.encre):not(.sombre) .outils .vers-cabine .nombre-cabine { background: #000; color: #fff; box-shadow: 0 0 0 1px #fff; }
 }
 
-/* ---------- Écran large : la cabine en pastille flottante, repères des écrans, pointeur des scènes ---------- */
+/* ---------- Écran large : la cabine en pastille flottante ---------- */
 #bulle-cabine { display: none; }
 @media (min-width: 768px) {
     html.cabine-prete #bulle-cabine {
@@ -913,28 +941,12 @@ html.cabine-prete #barre .gauche .vers-cabine {
     html.nuit #bulle-cabine .nombre-cabine { background: #000; color: #fff; }
     html.cabine-en-vue #bulle-cabine, html.vto-open #bulle-cabine, body.sans-bulle #bulle-cabine, body:has(dialog[open]) #bulle-cabine { opacity: 0; transform: translateY(18px); pointer-events: none; }
 }
-.reperes {
-    position: fixed; z-index: 860; right: 20px; top: 50%; transform: translateY(-50%); display: grid; gap: 4px;
-    color: #fff; mix-blend-mode: difference; transition: opacity .3s ease;
-}
-.reperes.hors { opacity: 0; pointer-events: none; }
-.reperes button { display: grid; place-items: center; width: 24px; height: 24px; }
-.reperes button::before { content: ""; width: 7px; height: 7px; border: 1px solid currentColor; border-radius: 50%; transition: transform .35s var(--glisse), background-color .3s ease; }
-.reperes button[aria-current=true]::before { background: currentColor; transform: scale(1.5); }
-html:not(.cabine-prete) .reperes [data-vers=cabine] { display: none; }
-#curseur {
-    position: fixed; z-index: 895; left: 0; top: 0; display: grid; place-items: center; width: 104px; height: 104px; margin: -52px 0 0 -52px;
-    border-radius: 50%; background: #fff; color: #000; font-size: var(--t10); letter-spacing: .12em; text-transform: uppercase;
-    pointer-events: none; opacity: 0; scale: .2; transition: opacity .25s ease, scale .45s var(--glisse);
-}
-#curseur.la { opacity: 1; scale: 1; }
-html.curseur-pret [data-curseur] { cursor: none; }
 
 /* ---------- Téléphone, accueil : une vedette plein écran, quatre visuels qui se balaient au doigt ---------- */
 .vedette { display: none; }
 @media (max-width: 767px) {
     html.accueil { scroll-snap-type: none; }
-    .scene, .reperes { display: none; }
+    .scene { display: none; }
     .vedette { display: block; background: #000; color: #fff; }
     .v-cadre { position: relative; height: 100vh; height: 100svh; min-height: 520px; max-height: 900px; overflow: hidden; }
     .v-defile { display: flex; height: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
@@ -974,7 +986,9 @@ html.curseur-pret [data-curseur] { cursor: none; }
 }
 @keyframes v-remplit { from { transform: scaleX(0); } }
 
-/* ---------- La cabine d'essayage en avant : écran noir, miroir de démonstration ---------- */
+/* ---------- La cabine d'essayage en avant : écran noir, miroir de démonstration ----------
+   Dessiné au téléphone seulement depuis le retour d'Achraf du 09/12 au soir (à l'ordinateur, l'accueil de midi
+   et sa vitrine blanche) ; les règles du grand écran restent, pour le remettre sans tout réécrire. */
 .experience { display: none; }
 html.cabine-prete .experience {
     position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 0 clamp(32px, 6vw, 110px);
@@ -1046,8 +1060,8 @@ html.cabine-prete .experience {
 .ex-texte .bouton { gap: 12px; max-width: 440px; border-color: #fff; background: #fff; color: #000; }
 .ex-texte .bouton:hover:not([disabled]) { background: transparent; color: #fff; }
 .ex-texte .bouton svg { width: 20px; height: 20px; stroke-width: 1.3; }
-.vc-astuce { display: flex; align-items: center; gap: 6px; max-width: 440px; margin: 16px 0 0; color: rgba(255, 255, 255, .6); font-size: var(--t11); }
-.vc-astuce svg { width: 15px; height: 15px; stroke-width: 1.3; }
+.ex-astuce { display: flex; align-items: center; gap: 6px; max-width: 440px; margin: 16px 0 0; color: rgba(255, 255, 255, .6); font-size: var(--t11); }
+.ex-astuce svg { width: 15px; height: 15px; stroke-width: 1.3; }
 .ex-note { margin: 22px 0 0; color: rgba(255, 255, 255, .42); font-size: var(--t10); letter-spacing: .06em; text-transform: uppercase; }
 @media (hover: hover) and (pointer: fine) {
     .ex-piece:hover { background: #fff; color: #000; }
@@ -1085,7 +1099,7 @@ html.cabine-prete .experience {
     .ex-cadre { width: 100%; height: auto; aspect-ratio: 2 / 3; box-shadow: none; touch-action: auto; }   /* la pièce entière, comme ses photos */
     .ex-etapes { order: 5; max-width: none; margin: 26px 0; }
     .ex-texte .bouton { order: 6; max-width: none; }
-    .vc-astuce { order: 7; justify-content: center; max-width: none; }
+    .ex-astuce { order: 7; justify-content: center; max-width: none; }
     .ex-note { order: 8; margin-top: 14px; text-align: center; }
     .vc-complement { display: none; }                /* « Ouvrir la cabine » tient sur une ligne */
 }
@@ -1122,6 +1136,13 @@ html:not(.cabine-prete) .bandeau .si-cabine { display: none; }
     .grille.rythme > .r1 .suite-carte { display: flex; justify-content: center; align-items: baseline; gap: 28px; margin: 26px 0 0; }
     .grille.rythme > .r1 .decouvrir { margin: 0; }
     html.cabine-prete .grille.rythme > .r1 .essai-lien { display: inline-block; }
+}
+/* Accueil de l'ordinateur : comme à midi, titres de section discrets et grande carte sans « Essayer en direct » */
+@media (min-width: 768px) {
+    html.accueil .tete { align-items: baseline; }
+    html.accueil .tete h2 { font-size: var(--t12); font-weight: 400; line-height: inherit; letter-spacing: .06em; }
+    html.accueil .tete .lien { margin-bottom: 0; }
+    html.accueil .grille.rythme > .r1 .essai-lien { display: none; }
 }
 @media (max-width: 767px) {
     /* écran étroit : toujours la carte du téléphone (nom et prix sous la photo), même avec une souris */
@@ -1403,6 +1424,21 @@ html.cabine-prete .vto-tray:not(.is-expanded) .vto-tray__list--more { border-lef
         flex: none; margin: 2px 16px 0 !important; padding: 16px 0 12px; border-top: 1px solid rgba(255, 255, 255, .16);
         color: rgba(255, 255, 255, .6) !important; font-size: 10px !important; letter-spacing: .18em;
     }
+}
+/* À la souris, dans une fenêtre étroite d'ordinateur (retour d'Achraf, 09/12 au soir : « cela doit être scrollable
+   pour être gérable ») : une fine barre de défilement, la main pour tirer la bande ; la molette la fait défiler
+   (script du site). Au doigt, rien ne change. */
+@media (max-width: 767px) and (hover: hover) and (pointer: fine) {
+    html.cabine-prete .vto-modal .vto-tray:not(.is-expanded),
+    html.cabine-prete .vto-modal .vto-tray.is-expanded { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .45) transparent; }
+    html.cabine-prete .vto-modal .vto-tray:not(.is-expanded)::-webkit-scrollbar,
+    html.cabine-prete .vto-modal .vto-tray.is-expanded::-webkit-scrollbar { display: block; width: 6px; height: 6px; }
+    html.cabine-prete .vto-modal .vto-tray:not(.is-expanded)::-webkit-scrollbar-thumb,
+    html.cabine-prete .vto-modal .vto-tray.is-expanded::-webkit-scrollbar-thumb { border-radius: 3px; background: rgba(255, 255, 255, .45); }
+    html.cabine-prete .vto-modal .vto-tray:not(.is-expanded) { cursor: grab; }
+    html.cabine-prete .vto-modal .vto-tray:not(.is-expanded) .vto-tray__head { cursor: auto; }
+    html.cabine-prete .vto-modal .vto-tray.se-tire { cursor: grabbing; -webkit-user-select: none; user-select: none; }
+    html.cabine-prete .vto-modal .vto-tray img { -webkit-user-drag: none; }
 }
 @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
     html.cabine-prete .vto-modal:not([hidden]) .vto-tray { animation: plateau-monte .7s var(--glisse) .12s both; }

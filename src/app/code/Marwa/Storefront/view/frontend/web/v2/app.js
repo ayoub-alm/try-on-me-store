@@ -327,28 +327,12 @@
                     break;
                 }
             }
-            majReperes();
         }
         if (classes.includes('encre') && scrollY > 4) classes += ' defile';
         if (repli) classes += ' repli';
         if (barre.className !== classes) barre.className = classes;
         document.documentElement.classList.toggle('nuit', !classes.includes('encre') && !classes.includes('sombre'));
         document.documentElement.classList.toggle('repli', repli);
-    }
-
-    /* Écran large : les repères du bord droit disent quel écran de l'accueil est affiché */
-    function majReperes() {
-        const nav = $('.reperes', main);
-        if (!nav) return;
-        const milieu = innerHeight / 2;
-        let la = '';
-        for (const b of $$('button', nav)) {
-            const s = document.getElementById(b.dataset.vers);
-            const r = s ? s.getBoundingClientRect() : null;
-            if (r && r.height && r.top <= milieu && r.bottom > milieu) la = b.dataset.vers;
-        }
-        for (const b of $$('button', nav)) b.setAttribute('aria-current', String(b.dataset.vers === la));
-        nav.classList.toggle('hors', !la);
     }
 
     function majCompteurs() {
@@ -389,15 +373,6 @@
 
     function pageAccueil() {
         page = { nom: 'accueil' };
-        const nom = (ref) => (parRef.get(ref) ? parRef.get(ref).n : '');
-        const moitie = '(max-width:767px) 100vw, 50vw';
-        const etroit = ETROIT.matches;       // au téléphone, les grandes scènes ne sont pas affichées : rien à charger d'avance
-        /* Photo officielle en pied d'un article, pour la seconde moitié d'une scène */
-        const enPied = (ref) => {
-            const a = parRef.get(ref);
-            return a ? `<img class="fond" src="${photo(a.c[0].i, 'p')}" alt="" aria-hidden="true" loading="lazy" decoding="async"><img src="${photo(a.c[0].i, 'g')}" srcset="${photo(a.c[0].i, 'p')} 480w, ${photo(a.c[0].i, 'g')} 769w" sizes="${moitie}" alt="" loading="lazy" decoding="async">` : '';
-        };
-        const piedDenim = enPied('PJDEMOCUH27');
         const selection = cat.selection.map((s) => ({ a: parRef.get(s.s), c: s.c })).filter((s) => s.a);
         const dejaVus = new Set(selection.map((s) => s.a.s));
         const nouveautes = cat.articles.filter((a) => a.f.includes('nouveautes') && !dejaVus.has(a.s)).slice(0, 8);
@@ -406,91 +381,7 @@
             const a = cat.articles.find((x) => x.k === id && !dejaVus.has(x.s)) || cat.articles.find((x) => x.k === id);
             return f && a ? `<a class="voile" href="#/boutique/${fichier(id)}"><div class="cadre"><img src="${photo(a.c[0].i, 'p')}" srcset="${photo(a.c[0].i, 'p')} 480w, ${photo(a.c[0].i, 'g')} 769w" sizes="(max-width:480px) 62vw, (max-width:991px) 42vw, (max-width:1199px) 25vw, 20vw" alt="" loading="lazy" decoding="async"></div><span>${esc(f.nom)}</span></a>` : '';
         }).join('');
-
-        /* Téléphone : une vedette plein écran, quatre visuels de campagne qui se balaient au doigt. Dernier champ
-           (« air ») : la tête du mannequin touche le haut de la photo ; la photo commence alors sous l'en-tête, et son
-           haut est prolongé par la couleur du ciel ou du fond de studio, au lieu de passer sous le logo et les icônes. */
-        const lames = [
-            ['accueil-rouge', '#/boutique/nouveautes', '<h1 class="logo"><span class="sr">marwa</span></h1><em>Nouvelle collection</em>', false],
-            ['accueil-noir', '#/boutique/vestes', `<b>${esc(nomFamille('vestes') || 'Vestes')}</b><em>Découvrir</em>`, false],
-            ['manteaux-portrait', '#/boutique/manteaux', '<b>Manteaux</b><em>Découvrir</em>', true],
-            ['denim-silhouette', '#/boutique/jeans', '<b>Denim</b><em>Découvrir</em>', true],
-        ].filter(([visuel]) => cat.campagne[visuel]);
-        const imageLame = (visuel, i) => {
-            const s = sourcesCampagne(visuel);
-            return `<img src="${s.src}" srcset="${s.srcset}" sizes="100vw" alt="" decoding="async" ${etroit && !i ? 'fetchpriority="high"' : 'loading="lazy"'}>`;
-        };
-
-        /* La cabine : la démonstration fait passer quatre pièces sur le même cadrage */
-        const tenues = TENUES.map((ref) => parRef.get(ref)).filter(Boolean);
-        if (!tenues.length) tenues.push(selection0() || cat.articles[0]);
-        const t0 = tenues[0];
-        /* au téléphone les pièces du miroir sont côte à côte et se balaient au doigt ; sur grand écran, la suivante
-           descend sur la précédente */
-        const photosMiroir = etroit
-            ? `<div class="ex-bande" data-glisse>${tenues.map((a) => `<img src="${photo(a.c[0].i, 'g')}" srcset="${photo(a.c[0].i, 'p')} 480w, ${photo(a.c[0].i, 'g')} 769w" sizes="100vw" alt="" loading="lazy" decoding="async">`).join('')}</div>`
-            : `<img class="ex-photo" src="${photo(t0.c[0].i, 'g')}" srcset="${photo(t0.c[0].i, 'p')} 480w, ${photo(t0.c[0].i, 'g')} 769w" sizes="34vw" alt="" loading="lazy" decoding="async">
-   <img class="ex-photo ex-arrive" alt="" aria-hidden="true" decoding="async">`;
-        const mots = ['Nouvelle collection', "Essayez avant d'acheter", "Livraison offerte à partir de 500 DHS d'achat"];
-        const bandeau = [...mots, ...mots].map((m, i) => `<span${i % mots.length === 1 ? ' class="plein si-cabine"' : ''}>${esc(m)}</span>`).join('');
-
-        main.innerHTML = `
-<section class="vedette" id="vedette" data-barre="passe" aria-label="Nouvelle collection">
- <div class="v-cadre">
-  <div class="v-defile" data-glisse>${lames.map(([visuel, lien, texte, air], i) => `<a class="v-lame v-${visuel}${air ? ' air' : ''}" href="${lien}">${imageLame(visuel, i)}<span class="v-texte">${texte}</span></a>`).join('')}</div>
-  <div class="v-traits" aria-hidden="true">${lames.map((_, i) => `<i${i ? '' : ' class="la"'}><b></b></i>`).join('')}</div>
- </div>
-</section>
-
-<section class="scene ouverture" id="accueil" data-barre="" aria-label="Nouvelle collection">
- <div class="duo">
-  <a href="${lienArticle('V1504H27')}" data-curseur="Découvrir">${imageCampagne('accueil-noir', `${nom('V1504H27')}, visuel de campagne`, moitie, !etroit)}</a>
-  <a href="${lienArticle('V1506H27')}" data-curseur="Découvrir">${imageCampagne('accueil-rouge', `${nom('V1506H27')}, visuel de campagne`, moitie, !etroit)}</a>
- </div>
- <div class="identite"><h1 class="logo"><span class="sr">marwa</span></h1><a class="souligne" href="#/boutique/nouveautes">Nouvelle collection</a></div>
- <button type="button" class="bas" data-descendre aria-label="Voir la suite">${icone('bas')}</button>
-</section>
-
-<section class="experience" id="cabine" data-barre="passe" aria-labelledby="t-cabine">
- <div class="ex-miroir">
-  <div class="ex-cadre">
-   ${photosMiroir}
-   <span class="ex-balayage" aria-hidden="true"></span>
-   <span class="ex-viseur" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-   <span class="ex-direct" aria-hidden="true">En direct</span>
-   <button type="button" class="ex-piece" data-vto-product="${chargeCabine(t0, t0.c[0].i)}" aria-label="Essayer ${esc(t0.n)} en cabine d'essayage"><img src="${photo(t0.c[0].i, 'p')}" alt="" loading="lazy" decoding="async"><span><small>À l'essai</small><b>${esc(t0.n)}</b></span><i>Essayer${icone('fleche')}</i></button>
-  </div>
-  <div class="ex-portant" role="group" aria-label="Pièces de la démonstration">${tenues.map((a, i) => `<button type="button" data-tenue="${i}" aria-pressed="${i === 0}" aria-label="${esc(a.n)}"><img src="${photo(a.c[0].i, 'p')}" alt="" loading="lazy" decoding="async"></button>`).join('')}</div>
- </div>
- <div class="ex-texte">
-  <p class="sur">Exclusivité Marwa</p>
-  <h2 id="t-cabine">Essayez <em>avant</em> d'acheter</h2>
-  <p class="ex-phrase">Ajoutez des pièces à votre cabine, ouvrez la caméra et voyez-les sur vous, en direct.</p>
-  <ol class="ex-etapes"><li><b>01</b><span>Choisissez vos pièces</span></li><li><b>02</b><span>Ouvrez la caméra</span></li><li><b>03</b><span>Voyez-les sur vous, en direct</span></li></ol>
-  <button type="button" class="bouton grand" data-vto-open="fitting-room" aria-label="Ouvrir la cabine d'essayage">${icone('cabine')}<span>Ouvrir la cabine<span class="vc-complement"> d'essayage</span></span></button>
-  <p class="vc-astuce">Ou touchez ${icone('cabine')} sur une photo pour essayer la pièce.</p>
-  <p class="ex-note">Démonstration : photos officielles des articles.</p>
- </div>
-</section>
-
-<section class="scene ocean" id="manteaux" data-barre="passe" aria-labelledby="t-manteaux">
- <a class="plein" href="${lienArticle('M911H27', 1)}" data-curseur="Découvrir"><picture>
-  <source media="(max-aspect-ratio: 1/1)" srcset="${sourcesCampagne('manteaux-portrait').srcset}" sizes="100vw">
-  ${imageCampagne('manteaux-paysage', `${nom('M911H27')}, visuel de campagne`, '100vw').replace(fondCampagne('manteaux-paysage'), '')}
- </picture>${fondCampagne('manteaux-paysage')}</a>
- <div class="legende"><h2 id="t-manteaux">Manteaux</h2><a class="souligne" href="#/boutique/manteaux">Découvrir</a></div>
-</section>
-
-<section class="scene jeans" id="denim" data-barre="passe sombre" aria-labelledby="t-denim">
- <div class="duo">
-  <a href="${lienArticle('PJDEMOCUH27')}" data-curseur="Découvrir">${imageCampagne('denim-silhouette', `${nom('PJDEMOCUH27')}, visuel de campagne`, moitie)}</a>
-  <a class="pied" href="${lienArticle('PJDEMOCUH27')}" tabindex="-1" aria-hidden="true" data-curseur="Découvrir">${piedDenim}</a>
- </div>
- <div class="legende"><h2 id="t-denim">Denim</h2><a class="souligne" href="#/boutique/jeans">Découvrir</a></div>
-</section>
-
-<div class="bandeau" aria-hidden="true"><div class="bandeau-piste">${bandeau}</div></div>
-
+        const blocs = `
 <section class="bloc" id="selection" aria-labelledby="t-selection">
  <div class="tete nue voile"><h2 id="t-selection">La sélection</h2><a class="lien" href="#/boutique/tout">Tout voir</a></div>
  <div class="grille rythme">${selection.map((s, i) => carte(s.a, { couleur: s.c, ...rangee(i, selection.length) })).join('')}</div>
@@ -505,11 +396,140 @@
  <div class="tete voile"><h2 id="t-nouveautes">Shoppez les nouveautés</h2><a class="lien" href="#/boutique/nouveautes">Voir tout</a></div>
  <div class="grille">${nouveautes.map((a) => carte(a)).join('')}</div>
 </section>
-<p class="mention note">${esc(cat.releve)} Prix et disponibilités à ces dates.</p>
-<nav class="reperes hors" aria-label="Écrans de l'accueil"><button type="button" data-vers="accueil" aria-label="Nouvelle collection"></button><button type="button" data-vers="cabine" aria-label="Cabine d'essayage"></button><button type="button" data-vers="manteaux" aria-label="Manteaux"></button><button type="button" data-vers="denim" aria-label="Denim"></button></nav>`;
+<p class="mention note">${esc(cat.releve)} Prix et disponibilités à ces dates.</p>`;
+
+        /* deux dessins : celui du téléphone, et à l'ordinateur l'accueil de midi (la page est redessinée quand la
+           fenêtre passe d'une taille à l'autre, voir le démarrage) */
+        const cabine = ETROIT.matches ? accueilTelephone(blocs) : accueilEcran(blocs);
+        /* l'écran de la cabine : il s'anime à l'arrivée, sa démonstration ne tourne que lorsqu'il est à l'écran, et la
+           pastille flottante de la cabine s'efface tant qu'il est là */
+        if ('IntersectionObserver' in window) {
+            vueCabine = new IntersectionObserver(([v]) => {
+                cabine.classList.toggle('en-vue', v.isIntersecting);
+                if (v.isIntersecting) cabine.classList.add('arrivee');
+                document.documentElement.classList.toggle('cabine-en-vue', v.isIntersecting);
+            }, { threshold: 0.2 });
+            vueCabine.observe(cabine);
+        } else {
+            cabine.classList.add('arrivee');
+        }
+        devoiler();
+        return '';
+    }
+
+    /* Accueil du téléphone : une vedette plein écran, quatre visuels de campagne qui se balaient au doigt, puis la
+       cabine en écran noir. Dernier champ d'une lame (« air ») : la tête du mannequin touche le haut de la photo ; la
+       photo commence alors sous l'en-tête, et son haut est prolongé par la couleur du ciel ou du fond de studio, au
+       lieu de passer sous le logo et les icônes. */
+    function accueilTelephone(blocs) {
+        const lames = [
+            ['accueil-rouge', '#/boutique/nouveautes', '<h1 class="logo"><span class="sr">marwa</span></h1><em>Nouvelle collection</em>', false],
+            ['accueil-noir', '#/boutique/vestes', `<b>${esc(nomFamille('vestes') || 'Vestes')}</b><em>Découvrir</em>`, false],
+            ['manteaux-portrait', '#/boutique/manteaux', '<b>Manteaux</b><em>Découvrir</em>', true],
+            ['denim-silhouette', '#/boutique/jeans', '<b>Denim</b><em>Découvrir</em>', true],
+        ].filter(([visuel]) => cat.campagne[visuel]);
+        const imageLame = (visuel, i) => {
+            const s = sourcesCampagne(visuel);
+            return `<img src="${s.src}" srcset="${s.srcset}" sizes="100vw" alt="" decoding="async" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}>`;
+        };
+
+        /* La cabine : la démonstration fait passer quatre pièces sur le même cadrage ; elles sont côte à côte sur une
+           bande et se balaient au doigt */
+        const tenues = TENUES.map((ref) => parRef.get(ref)).filter(Boolean);
+        if (!tenues.length) tenues.push(selection0() || cat.articles[0]);
+        const t0 = tenues[0];
+        const mots = ['Nouvelle collection', "Essayez avant d'acheter", "Livraison offerte à partir de 500 DHS d'achat"];
+        const bandeau = [...mots, ...mots].map((m, i) => `<span${i % mots.length === 1 ? ' class="plein si-cabine"' : ''}>${esc(m)}</span>`).join('');
+
+        main.innerHTML = `
+<section class="vedette" id="vedette" data-barre="passe" aria-label="Nouvelle collection">
+ <div class="v-cadre">
+  <div class="v-defile" data-glisse>${lames.map(([visuel, lien, texte, air], i) => `<a class="v-lame v-${visuel}${air ? ' air' : ''}" href="${lien}">${imageLame(visuel, i)}<span class="v-texte">${texte}</span></a>`).join('')}</div>
+  <div class="v-traits" aria-hidden="true">${lames.map((_, i) => `<i${i ? '' : ' class="la"'}><b></b></i>`).join('')}</div>
+ </div>
+</section>
+
+<section class="experience" id="cabine" data-barre="passe" aria-labelledby="t-cabine">
+ <div class="ex-miroir">
+  <div class="ex-cadre">
+   <div class="ex-bande" data-glisse>${tenues.map((a) => `<img src="${photo(a.c[0].i, 'g')}" srcset="${photo(a.c[0].i, 'p')} 480w, ${photo(a.c[0].i, 'g')} 769w" sizes="100vw" alt="" loading="lazy" decoding="async">`).join('')}</div>
+   <span class="ex-balayage" aria-hidden="true"></span>
+   <span class="ex-viseur" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+   <span class="ex-direct" aria-hidden="true">En direct</span>
+   <button type="button" class="ex-piece" data-vto-product="${chargeCabine(t0, t0.c[0].i)}" aria-label="Essayer ${esc(t0.n)} en cabine d'essayage"><img src="${photo(t0.c[0].i, 'p')}" alt="" loading="lazy" decoding="async"><span><small>À l'essai</small><b>${esc(t0.n)}</b></span><i>Essayer${icone('fleche')}</i></button>
+  </div>
+  <div class="ex-portant" role="group" aria-label="Pièces de la démonstration">${tenues.map((a, i) => `<button type="button" data-tenue="${i}" aria-pressed="${i === 0}" aria-label="${esc(a.n)}"><img src="${photo(a.c[0].i, 'p')}" alt="" loading="lazy" decoding="async"></button>`).join('')}</div>
+ </div>
+ <div class="ex-texte">
+  <p class="sur">Exclusivité Marwa</p>
+  <h2 id="t-cabine">Essayez <em>avant</em> d'acheter</h2>
+  <p class="ex-phrase">Ajoutez des pièces à votre cabine, ouvrez la caméra et voyez-les sur vous, en direct.</p>
+  <ol class="ex-etapes"><li><b>01</b><span>Choisissez vos pièces</span></li><li><b>02</b><span>Ouvrez la caméra</span></li><li><b>03</b><span>Voyez-les sur vous, en direct</span></li></ol>
+  <button type="button" class="bouton grand" data-vto-open="fitting-room" aria-label="Ouvrir la cabine d'essayage">${icone('cabine')}<span>Ouvrir la cabine<span class="vc-complement"> d'essayage</span></span></button>
+  <p class="ex-astuce">Ou touchez ${icone('cabine')} sur une photo pour essayer la pièce.</p>
+  <p class="ex-note">Démonstration : photos officielles des articles.</p>
+ </div>
+</section>
+
+<div class="bandeau" aria-hidden="true"><div class="bandeau-piste">${bandeau}</div></div>
+${blocs}`;
 
         animerVedette();
         animerCabine(tenues);
+        return $('.experience', main);
+    }
+
+    /* Accueil de l'ordinateur : celui du 09/12/2026 à midi, qu'Achraf préfère (retour du soir) : trois scènes de
+       campagne plein écran, puis la vitrine de la cabine, une photo officielle en pied dans le cadre d'une caméra. */
+    function accueilEcran(blocs) {
+        const nom = (ref) => (parRef.get(ref) ? parRef.get(ref).n : '');
+        const moitie = '(max-width:767px) 100vw, 50vw';
+        /* Photo officielle en pied d'un article, pour la seconde moitié d'une scène */
+        const enPied = (ref) => {
+            const a = parRef.get(ref);
+            return a ? `<img class="fond" src="${photo(a.c[0].i, 'p')}" alt="" aria-hidden="true" loading="lazy" decoding="async"><img src="${photo(a.c[0].i, 'g')}" srcset="${photo(a.c[0].i, 'p')} 480w, ${photo(a.c[0].i, 'g')} 769w" sizes="${moitie}" alt="" loading="lazy" decoding="async">` : '';
+        };
+        const piedDenim = enPied('PJDEMOCUH27');
+        const modele = parRef.get('R5508H27') || (selection0() || cat.articles[0]);
+
+        main.innerHTML = `
+<section class="scene ouverture" id="accueil" data-barre="" aria-label="Nouvelle collection">
+ <div class="duo">
+  <a href="${lienArticle('V1504H27')}">${imageCampagne('accueil-noir', `${nom('V1504H27')}, visuel de campagne`, moitie, true)}</a>
+  <a href="${lienArticle('V1506H27')}">${imageCampagne('accueil-rouge', `${nom('V1506H27')}, visuel de campagne`, moitie, true)}</a>
+ </div>
+ <div class="identite"><h1 class="logo"><span class="sr">marwa</span></h1><a class="souligne" href="#/boutique/nouveautes">Nouvelle collection</a></div>
+ <button type="button" class="bas" data-descendre aria-label="Voir la suite">${icone('bas')}</button>
+</section>
+
+<section class="scene ocean" id="manteaux" data-barre="passe" aria-labelledby="t-manteaux">
+ <a class="plein" href="${lienArticle('M911H27', 1)}"><picture>
+  <source media="(max-aspect-ratio: 1/1)" srcset="${sourcesCampagne('manteaux-portrait').srcset}" sizes="100vw">
+  ${imageCampagne('manteaux-paysage', `${nom('M911H27')}, visuel de campagne`, '100vw').replace(fondCampagne('manteaux-paysage'), '')}
+ </picture>${fondCampagne('manteaux-paysage')}</a>
+ <div class="legende"><h2 id="t-manteaux">Manteaux</h2><a class="souligne" href="#/boutique/manteaux">Découvrir</a></div>
+</section>
+
+<section class="scene jeans" id="denim" data-barre="passe sombre" aria-labelledby="t-denim">
+ <div class="duo">
+  <a href="${lienArticle('PJDEMOCUH27')}">${imageCampagne('denim-silhouette', `${nom('PJDEMOCUH27')}, visuel de campagne`, moitie)}</a>
+  <a class="pied" href="${lienArticle('PJDEMOCUH27')}" tabindex="-1" aria-hidden="true">${piedDenim}</a>
+ </div>
+ <div class="legende"><h2 id="t-denim">Denim</h2><a class="souligne" href="#/boutique/jeans">Découvrir</a></div>
+</section>
+
+<section class="vitrine-cabine" id="cabine" aria-labelledby="t-cabine">
+ <div class="vc-visuel"><img src="${photo(modele.c[0].i, 'g')}" srcset="${photo(modele.c[0].i, 'p')} 480w, ${photo(modele.c[0].i, 'g')} 769w" sizes="(max-width:767px) 100vw, 50vw" alt="" loading="lazy" decoding="async"><span class="vc-viseur" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="vc-direct" aria-hidden="true">En direct</span></div>
+ <div class="vc-texte">
+  <p class="sur">Exclusivité Marwa</p>
+  <h2 id="t-cabine">Essayez <em>avant</em> d'acheter</h2>
+  <p class="vc-phrase">Ajoutez des pièces à votre cabine, ouvrez la caméra et voyez-les sur vous, en direct.</p>
+  <button type="button" class="bouton grand" data-vto-open="fitting-room" aria-label="Ouvrir la cabine d'essayage">${icone('cabine')}<span>Ouvrir la cabine<span class="vc-complement"> d'essayage</span></span></button>
+  <p class="vc-astuce">Ou touchez ${icone('cabine')} sur une photo pour essayer la pièce.</p>
+ </div>
+</section>
+${blocs}`;
+
         // chaque scène s'anime quand elle entre dans l'écran
         const entree = 'IntersectionObserver' in window
             ? new IntersectionObserver((vues) => {
@@ -524,21 +544,7 @@
             if (entree) entree.observe(s);
             else s.classList.add('arrivee');
         }
-        /* l'écran de la cabine : il s'anime à l'arrivée, sa démonstration ne tourne que lorsqu'il est à l'écran, et la
-           pastille flottante de la cabine s'efface tant qu'il est là */
-        const experience = $('.experience', main);
-        if ('IntersectionObserver' in window) {
-            vueCabine = new IntersectionObserver(([v]) => {
-                experience.classList.toggle('en-vue', v.isIntersecting);
-                if (v.isIntersecting) experience.classList.add('arrivee');
-                document.documentElement.classList.toggle('cabine-en-vue', v.isIntersecting);
-            }, { threshold: 0.2 });
-            vueCabine.observe(experience);
-        } else {
-            experience.classList.add('arrivee');
-        }
-        devoiler();
-        return '';
+        return $('.vitrine-cabine', main);
     }
 
     /* Vedette du téléphone : le trait du visuel affiché se remplit, puis le visuel suivant arrive. L'horloge est
@@ -1390,6 +1396,51 @@ ${n
                     if (plateau.scrollLeft > avant) plateau.scrollTo({ left: Math.max(0, avant), behavior: doux() });
                     else if (plateau.scrollLeft < apres) plateau.scrollTo({ left: apres, behavior: doux() });
                 }).observe(vosArticles, { childList: true });
+            }
+            /* À la souris, dans une fenêtre étroite d'ordinateur : la molette fait défiler la bande repliée et la bande
+               se tire à la main ; le clic qui termine un glissé ne choisit aucune pièce. Au doigt, le défilement du
+               navigateur reste seul (Achraf : « cela doit être scrollable pour être gérable »). */
+            if (plateau) {
+                const replie = () => ETROIT.matches && !plateau.classList.contains('is-expanded');
+                plateau.addEventListener('wheel', (e) => {
+                    if (!replie() || e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;   // pavé tactile : déjà de côté
+                    const max = plateau.scrollWidth - plateau.clientWidth;
+                    if (max <= 0) return;
+                    e.preventDefault();
+                    const pas = e.deltaMode === 1 ? 32 : (e.deltaMode === 2 ? plateau.clientWidth : 1);
+                    plateau.scrollLeft = Math.min(max, Math.max(0, plateau.scrollLeft + e.deltaY * pas));
+                }, { passive: false });
+                let tire = null;
+                let finTire = 0;
+                plateau.addEventListener('pointerdown', (e) => {
+                    if (e.pointerType !== 'mouse' || e.button !== 0 || !replie() || e.target.closest('.vto-tray__head')) return;
+                    tire = { id: e.pointerId, x: e.clientX, depart: plateau.scrollLeft, bouge: false };
+                });
+                plateau.addEventListener('pointermove', (e) => {
+                    if (!tire || e.pointerId !== tire.id) return;
+                    const ecart = e.clientX - tire.x;
+                    if (!tire.bouge) {
+                        if (Math.abs(ecart) < 6) return;
+                        tire.bouge = true;
+                        plateau.setPointerCapture(e.pointerId);
+                        plateau.classList.add('se-tire');
+                    }
+                    plateau.scrollLeft = tire.depart - ecart;
+                });
+                const lacher = () => {
+                    if (!tire) return;
+                    if (tire.bouge) finTire = performance.now();
+                    tire = null;
+                    plateau.classList.remove('se-tire');
+                };
+                plateau.addEventListener('pointerup', lacher);
+                plateau.addEventListener('pointercancel', lacher);
+                plateau.addEventListener('click', (e) => {
+                    if (performance.now() - finTire < 300) {
+                        e.stopPropagation();
+                        e.preventDefault();
+                    }
+                }, true);
             }
             document.documentElement.classList.add('cabine-prete');
         } catch (erreur) {
@@ -2313,9 +2364,6 @@ ${page.guide ? '<p class="suite-feuille"><button type="button" class="lien" data
             let suivante = el.closest('.scene').nextElementSibling;
             while (suivante && !suivante.getBoundingClientRect().height) suivante = suivante.nextElementSibling;
             if (suivante) suivante.scrollIntoView({ behavior: doux(), block: 'start' });
-        } else if ('vers' in d) {
-            const ecran = document.getElementById(d.vers);
-            if (ecran) ecran.scrollIntoView({ behavior: doux(), block: 'start' });
         } else if ('tailleAjout' in d) {
             if (page.nom !== 'article') return;
             if (page.taille !== d.tailleAjout) choisirTaille(d.tailleAjout);
@@ -2508,37 +2556,6 @@ ${page.guide ? '<p class="suite-feuille"><button type="button" class="lien" data
         tiroir.addEventListener('touchcancel', fin);
     }
 
-    /* Souris : sur les grandes photos de l'accueil, le pointeur devient un rond qui dit où mène le clic */
-    function curseurScenes() {
-        if (!matchMedia('(hover: hover) and (pointer: fine)').matches || !anime()) return;
-        const rond = document.createElement('div');
-        rond.id = 'curseur';
-        rond.setAttribute('aria-hidden', 'true');
-        document.body.append(rond);
-        document.documentElement.classList.add('curseur-pret');
-        let x = 0;
-        let y = 0;
-        let attente = false;
-        const poser = () => {
-            attente = false;
-            rond.style.transform = `translate(${x}px, ${y}px)`;
-        };
-        addEventListener('pointermove', (e) => {
-            if (e.pointerType !== 'mouse') return;
-            x = e.clientX;
-            y = e.clientY;
-            const zone = e.target instanceof Element ? e.target.closest('[data-curseur]') : null;
-            if (zone && rond.textContent !== zone.dataset.curseur) rond.textContent = zone.dataset.curseur;
-            rond.classList.toggle('la', Boolean(zone));
-            if (!attente) {
-                attente = true;
-                requestAnimationFrame(poser);
-            }
-        }, { passive: true });
-        addEventListener('scroll', () => rond.classList.remove('la'), { passive: true });
-        document.documentElement.addEventListener('pointerleave', () => rond.classList.remove('la'));
-    }
-
     /* ---------- Démarrage ---------- */
     async function demarrer() {
         try {
@@ -2582,7 +2599,6 @@ ${page.guide ? '<p class="suite-feuille"><button type="button" class="lien" data
         document.addEventListener('scroll', surGlisse, { capture: true, passive: true });
         glisserSouris();
         gestesFeuille();
-        curseurScenes();
         /* du téléphone au grand écran (fenêtre redimensionnée, tablette tournée) : la page est redessinée pour sa taille */
         ETROIT.addEventListener('change', () => { if (cat) router(); });
         setInterval(tournerIndice, 2800);
