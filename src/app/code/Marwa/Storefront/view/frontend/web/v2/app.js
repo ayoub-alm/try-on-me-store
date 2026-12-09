@@ -251,6 +251,55 @@
         cadre.append(img);
     }
 
+    /* Une photo d'article qui n'arrive pas : redemandée une fois sans passer par le cache du navigateur, puis dans
+       l'autre taille, puis remplacée par une autre photo de la même pièce (même couleur d'abord) ; en dernier recours
+       le cadre reste gris, sans icône d'image cassée. Vu le 09/12/2026 : une photo de la recherche manquait dans le
+       Chrome d'Achraf alors que le serveur du site d'essai l'avait envoyée en entier. */
+    const PHOTO_ARTICLE = /\/media\/([pg])\/([^/?#]+)\.webp(?:[?#]|$)/;
+    let parPhoto = null;                               // nom d'une photo : sa pièce
+    function autresPhotos(base) {
+        if (!parPhoto) {
+            parPhoto = new Map();
+            for (const a of cat ? cat.articles : []) for (const c of a.c) for (const f of [c.i, c.j]) if (f) parPhoto.set(f, a);
+        }
+        const a = parPhoto.get(base);
+        if (!a) return [];
+        const sienne = a.c.find((c) => c.i === base || c.j === base);
+        const ordre = [sienne, ...a.c.filter((c) => c !== sienne)].flatMap((c) => [c.i, c.j]);
+        return [...new Set(ordre.filter((f) => f && f !== base))];
+    }
+    function reprendrePhoto(e) {
+        const img = e.target;
+        if (!(img instanceof HTMLImageElement)) return;
+        const m = PHOTO_ARTICLE.exec(img.currentSrc || img.src || '');
+        if (!m) return;
+        const base = decodeURIComponent(m[2]);
+        const deja = (img.dataset.reprises || '').split('|').filter(Boolean);
+        const pas = deja.includes(base) ? Number(img.dataset.pas || 0) + 1 : 0;   // une autre photo posée ici repart de zéro
+        if (!pas) img.dataset.reprises = base;
+        img.dataset.pas = String(pas);
+        let suivante = '';
+        if (pas === 0) suivante = `${photo(base, m[1])}?reprise=${Date.now()}`;                       // la même, sans le cache
+        else if (pas === 1) suivante = `${photo(base, m[1] === 'p' ? 'g' : 'p')}?reprise=${Date.now()}`;   // l'autre taille
+        else if (pas < 5) {
+            const autre = autresPhotos(base).find((f) => !img.dataset.reprises.split('|').includes(f));
+            if (autre) {
+                img.dataset.reprises += `|${autre}`;
+                suivante = photo(autre, 'p');
+            }
+        }
+        if (!suivante) {
+            img.classList.add('perdue');
+            return;
+        }
+        img.classList.remove('perdue');
+        img.removeAttribute('srcset');
+        img.src = suivante;
+    }
+    function photoArrivee(e) {
+        if (e.target instanceof HTMLImageElement && e.target.classList.contains('perdue')) e.target.classList.remove('perdue');
+    }
+
     const observateur = 'IntersectionObserver' in window
         ? new IntersectionObserver((entrees) => {
             for (const e of entrees) {
@@ -2596,6 +2645,8 @@ ${page.guide ? '<p class="suite-feuille"><button type="button" class="lien" data
         document.addEventListener('keydown', surTouche);
         document.addEventListener('pointerover', surSurvol);
         document.addEventListener('focusin', surSurvol);
+        document.addEventListener('error', reprendrePhoto, true);       // les erreurs d'image ne remontent pas : capture
+        document.addEventListener('load', photoArrivee, true);
         document.addEventListener('scroll', surGlisse, { capture: true, passive: true });
         glisserSouris();
         gestesFeuille();

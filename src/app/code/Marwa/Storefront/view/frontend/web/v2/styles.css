@@ -1461,3 +1461,38 @@ html.cabine-prete .vto-tray:not(.is-expanded) .vto-tray__list--more { border-lef
     html.cabine-prete .vto-modal:not([hidden]) .vto-modal__panel { animation: vto-entree .5s var(--glisse); }
     html.cabine-prete .vto-modal:not([hidden]) .vto-modal__backdrop { animation: fondu .35s ease; }
 }
+
+/* ---------- Ordinateur : aucune photo d'article plus haute que l'écran (09/12/2026, soir) ----------
+   Vu dans le Chrome d'Achraf (fenêtre de 1 920 × 855) : les photos des rangées d'un et de deux articles faisaient
+   926 × 1 388, soit 1,6 fois la partie visible sous l'en-tête, et la photo de la fiche 896 × 1 344. Le volet de
+   l'application, plus étroit, les montrait entières. À partir de 768 px de large :
+   - la liste à rangées (rayons, recherche, favoris, « La sélection » de l'accueil) tient dans une colonne centrée,
+     assez large pour deux photos côte à côte de la hauteur visible ; dedans, les rangées gardent leur rythme
+     (une, 2, une, 3, une, 2, une, 4), comme dans le volet ;
+   - la petite grille d'une liste prend autant de colonnes que la hauteur de l'écran le permet (photos d'environ
+     60 % de la hauteur visible : 6 colonnes en 1 920 × 855, 4 en 1 280 × 800) ;
+   - la fiche : la photo a la hauteur de l'écran, la fiche se resserre autour d'elle et se centre.
+   Le téléphone (moins de 768 px) ne change pas. */
+:root {
+    --haut-photo: calc(100vh - var(--h) - 32px);      /* hauteur maximale d'une photo de liste */
+    --haut-fiche: calc(100vh - var(--h) - 24px);      /* photo de la fiche, posée juste sous l'en-tête */
+}
+@supports (height: 100svh) {
+    :root { --haut-photo: calc(100svh - var(--h) - 32px); --haut-fiche: calc(100svh - var(--h) - 24px); }
+}
+img.perdue { visibility: hidden; }                    /* photo introuvable après reprise : le cadre reste gris */
+@media (min-width: 768px) {
+    .page:has(> .grille.rythme), .bloc:has(> .grille.rythme) {
+        --colonne: max(560px, calc(var(--haut-photo) * 4 / 3 + 6px));
+        margin-inline: auto;
+    }
+    .page:has(> .grille.rythme) { max-width: calc(var(--colonne) + 2 * var(--marge)); }
+    .bloc:has(> .grille.rythme) { max-width: var(--colonne); }
+    /* la grande carte : son texte suit la largeur de la colonne, plus celle de l'écran */
+    .grille.rythme > .r1 .infos { padding: 32px clamp(20px, 10%, 72px); }
+    .grille.rythme > .r1 .nom { font-size: clamp(20px, 1.6vw, 30px); }
+    #grille:not(.rythme) { grid-template-columns: repeat(auto-fill, minmax(min(max(200px, calc(var(--haut-photo) * .4)), 30%), 1fr)); }
+}
+@media (min-width: 992px) {
+    .fiche { grid-template-columns: min(calc(var(--haut-fiche) * 2 / 3), 58%) minmax(340px, 600px); justify-content: center; }
+}
