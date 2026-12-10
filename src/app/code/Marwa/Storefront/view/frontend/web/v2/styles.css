@@ -1496,3 +1496,56 @@ img.perdue { visibility: hidden; }                    /* photo introuvable aprè
 @media (min-width: 992px) {
     .fiche { grid-template-columns: min(calc(var(--haut-fiche) * 2 / 3), 58%) minmax(340px, 600px); justify-content: center; }
 }
+
+/* ---------- Accueil de l'ordinateur en plein écran (10/12/2026) ----------
+   « Essayez avant d'acheter » et chaque rangée de « La sélection » tiennent dans l'écran, sous l'en-tête, comme les
+   deux premières photos : la photo entière à la hauteur de l'écran, ses bords fondus dans une copie floue d'elle-même.
+   Téléphone, tablette tenue en hauteur et listes des rayons : inchangés. */
+:root { --haut-ecran: calc(100vh - var(--h)); }
+@supports (height: 100svh) { :root { --haut-ecran: calc(100svh - var(--h)); } }
+.vc-visuel img.fond, .cadre img.fond { display: none; }
+@media (min-width: 992px) and (min-aspect-ratio: 5/4) {
+    /* comme une scène : elle s'arrête en haut de l'écran, sa bande blanche sous l'en-tête blanc, la photo dessous */
+    html.cabine-prete .vitrine-cabine {
+        --haut-vitrine: max(var(--haut-ecran), 440px);
+        height: calc(var(--haut-vitrine) + var(--h)); padding-top: var(--h); grid-template-rows: minmax(0, 1fr); scroll-snap-align: start;
+    }
+    .vc-visuel { aspect-ratio: auto; height: 100%; }
+    .vc-visuel img.fond { display: block; position: absolute; inset: 0; object-fit: fill; filter: blur(90px); transform: scale(1.5, 1.35); }
+    .vc-visuel img:not(.fond) {
+        position: relative; z-index: 1; display: block; width: auto; max-width: 100%; margin: 0 auto;
+        -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
+    }
+    /* le viseur cadre la fille, plus toute la moitié de l'écran */
+    .vc-viseur { inset: 7% auto; left: 50%; z-index: 2; width: calc(var(--haut-vitrine) * .86 * 2 / 3); max-width: 86%; transform: translateX(-50%); }
+    .vc-direct { z-index: 2; }
+}
+/* « La sélection » à la souris : chaque rangée fait un écran, d'un bord à l'autre */
+@media (min-width: 992px) and (min-aspect-ratio: 5/4) and (hover: hover) and (pointer: fine) {
+    #selection { max-width: none; padding-top: calc(var(--h) + 24px); }
+    #selection .tete { margin-bottom: 16px; }
+    #selection .tete > * { line-height: 20px; }
+    #selection .grille.rythme > .carte { --haut-rangee: var(--haut-ecran); scroll-snap-align: start; scroll-margin-top: var(--h); }
+    #selection .grille.rythme > .carte:first-child { scroll-snap-align: none; }
+    /* le premier écran porte aussi le titre de la sélection (24 + 20 + 16 px) */
+    #selection .grille.rythme > .carte:first-child,
+    #selection .grille.rythme:not(:has(> .carte:nth-child(5))) > .carte { --haut-rangee: calc(var(--haut-ecran) - 60px); }
+    /* photo à la hauteur de l'écran ; en tiers et en quarts, jamais rognée de plus d'un sixième sur les côtés */
+    #selection .cadre { aspect-ratio: auto; height: max(var(--haut-rangee), 380px); }
+    #selection .grille.rythme > .r3 .cadre { height: max(min(var(--haut-rangee), calc(60vw - 8px)), 300px); }
+    #selection .grille.rythme > .r4 .cadre { height: max(min(var(--haut-rangee), calc(45vw - 8px)), 260px); }
+    #selection .cadre img.fond { display: block; z-index: 0; object-fit: fill; filter: blur(90px); transform: scale(1.5, 1.35) !important; transition: opacity .45s ease; }
+    /* au survol, la seconde photo (la pièce seule, sur fond clair) remplace la première et ses côtés flous : le
+       cadre montre le gris clair du site */
+    #selection .cadre .defile img { transition: opacity .45s ease, transform 1.2s cubic-bezier(.2, .7, .1, 1); }
+    #selection .carte:hover .cadre:has(> img.autre.pret) :is(img.fond, .defile img) { opacity: 0; }
+    #selection .cadre .defile { z-index: 1; justify-content: center; }
+    #selection .cadre .defile img, #selection .cadre img.autre {
+        width: auto; max-width: 100%; height: 100%; object-fit: cover; object-position: 50% 0;
+        -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
+    }
+    #selection .cadre .defile img { flex: 0 0 auto; }
+    #selection .cadre img.autre { left: 0; right: 0; z-index: 2; margin: 0 auto; }
+    #selection .grille.rythme > .r1 .infos { padding: 32px clamp(24px, 6vw, 120px); }
+    #selection .grille.rythme > .r1 .nom { font-size: clamp(20px, 2.1vw, 34px); }
+}

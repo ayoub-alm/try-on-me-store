@@ -165,8 +165,11 @@
         /* téléphone : les photos de la pièce se balaient au doigt (les suivantes arrivent quand la carte approche de
            l'écran) ; souris : une seule photo, la seconde au survol */
         const vues = vuesCarte(c);
+        /* « La sélection » de l'accueil, à l'ordinateur : la photo entière à la hauteur de l'écran, ses côtés remplis
+           par une copie floue d'elle-même (comme les deux premières photos de l'accueil) ; masquée ailleurs */
+        const fond = o.fond ? `<img class="fond" src="${photo(c.i, 'p')}" alt="" aria-hidden="true" loading="lazy" decoding="async">` : '';
         return `<article class="${classes}" data-ref="${esc(a.s)}" data-ci="${ci}"${delai}>
-<a class="cadre" href="${lien}" tabindex="-1" aria-hidden="true"${c.j ? ` data-autre="${esc(c.j)}"` : ''}><span class="defile${vues.length > 1 ? ' multi' : ''}" data-glisse>${vues.map((v) => imageCarte(v, largeurs)).join('')}</span><span class="points">${pointsPhotos(vues.length)}</span></a>
+<a class="cadre" href="${lien}" tabindex="-1" aria-hidden="true"${c.j ? ` data-autre="${esc(c.j)}"` : ''}><span class="defile${vues.length > 1 ? ' multi' : ''}" data-glisse>${vues.map((v) => imageCarte(v, largeurs)).join('')}</span>${fond}<span class="points">${pointsPhotos(vues.length)}</span></a>
 <div class="coin"><button type="button" class="essai-carte" ${essai}>${icone('cabine')}<span>Essayer</span></button>${etiquette ? `<span class="etiquette">${etiquette}</span>` : ''}</div>
 <button type="button" class="coeur" ${coeur}>${icone('coeur')}</button>
 <div class="infos"><a class="nom" href="${lien}">${esc(a.n)}</a><p class="prix">${blocPrix(a)}</p>${nuances}${rang === 1 ? `<p class="suite-carte"><a class="lien decouvrir" href="${lien}" tabindex="-1" aria-hidden="true">Découvrir</a><button type="button" class="lien essai-lien" ${essai}>Essayer en direct</button></p>` : ''}</div>
@@ -433,7 +436,7 @@
         const blocs = `
 <section class="bloc" id="selection" aria-labelledby="t-selection">
  <div class="tete nue voile"><h2 id="t-selection">La sélection</h2><a class="lien" href="#/boutique/tout">Tout voir</a></div>
- <div class="grille rythme">${selection.map((s, i) => carte(s.a, { couleur: s.c, ...rangee(i, selection.length) })).join('')}</div>
+ <div class="grille rythme">${selection.map((s, i) => carte(s.a, { couleur: s.c, fond: true, ...rangee(i, selection.length) })).join('')}</div>
 </section>
 
 <section class="bloc" aria-labelledby="t-rayons">
@@ -568,7 +571,7 @@ ${blocs}`;
 </section>
 
 <section class="vitrine-cabine" id="cabine" aria-labelledby="t-cabine">
- <div class="vc-visuel"><img src="${photo(modele.c[0].i, 'g')}" srcset="${photo(modele.c[0].i, 'p')} 480w, ${photo(modele.c[0].i, 'g')} 769w" sizes="(max-width:767px) 100vw, 50vw" alt="" loading="lazy" decoding="async"><span class="vc-viseur" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="vc-direct" aria-hidden="true">En direct</span></div>
+ <div class="vc-visuel"><img class="fond" src="${photo(modele.c[0].i, 'p')}" alt="" aria-hidden="true" loading="lazy" decoding="async"><img src="${photo(modele.c[0].i, 'g')}" srcset="${photo(modele.c[0].i, 'p')} 480w, ${photo(modele.c[0].i, 'g')} 769w" sizes="(max-width:767px) 100vw, 50vw" alt="" loading="lazy" decoding="async" width="480" height="720"><span class="vc-viseur" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="vc-direct" aria-hidden="true">En direct</span></div>
  <div class="vc-texte">
   <p class="sur">Exclusivité Marwa</p>
   <h2 id="t-cabine">Essayez <em>avant</em> d'acheter</h2>
@@ -904,6 +907,8 @@ ${promos ? `<div class="filtre"><h3>Offres</h3><label><input type="checkbox" nam
         defile.innerHTML = vues.map((v) => imageCarte(v, premiere ? premiere.sizes : '50vw')).join('');
         defile.classList.toggle('multi', vues.length > 1);
         defile.scrollLeft = 0;
+        const fond = $('img.fond', cadre);              // la copie floue suit la couleur montrée
+        if (fond) fond.src = photo(a.c[i].i, 'p');
         $('.points', cadre).innerHTML = pointsPhotos(vues.length);
         const autre = $('.autre', cadre);
         if (autre) autre.remove();
