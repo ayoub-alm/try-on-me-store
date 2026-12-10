@@ -237,7 +237,6 @@ body.interieur main { padding-top: var(--h); }
 .tete h2 { font-size: var(--t12); letter-spacing: .06em; text-transform: uppercase; }
 .tete .lien { margin-left: auto; }
 #selection { scroll-snap-align: start; margin-top: 0; padding-top: calc(var(--h) + 28px); }
-.mention { padding: 0 var(--marge); margin: -48px 0 80px; }
 
 /* Rayons : piste horizontale, photos espacées de 2 px */
 .piste {
@@ -275,8 +274,11 @@ body.interieur main { padding-top: var(--h); }
 .prix { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin: 4px 0 0; font-size: var(--t12); }
 .prix .solde { color: var(--solde); }
 .prix s { order: 2; color: var(--gris); font-size: var(--t11); }
-.nuances { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin: 8px 0 0; padding: 0 0 3px 3px; }
-.nuance { width: 12px; height: 12px; border: 1px solid rgba(0, 0, 0, .14); border-radius: 50%; background-size: cover; background-position: center; }
+.nuances { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; padding: 0 0 3px 3px; }
+/* ronds de couleur agrandis le 10/12/2026 (12 px avant), contour un peu plus net pour le blanc et l'écru */
+.nuance { width: 16px; height: 16px; border: 1px solid rgba(0, 0, 0, .22); border-radius: 50%; background-size: cover; background-position: center; }
+/* une seule couleur : le rond la montre à la souris seulement (le téléphone reste comme avant) */
+.nuances.une { display: none; }
 .nuance[aria-pressed=true] { box-shadow: 0 0 0 2px #fff, 0 0 0 3px #000; }
 .nuances .reste { color: var(--gris); font-size: var(--t10); letter-spacing: .04em; }
 /* coin haut gauche de la photo : la cabine d'essayage, puis l'étiquette (nouveau, promotion) */
@@ -348,7 +350,7 @@ html.cabine-prete .essai-carte { display: inline-flex; }
     .grille.rythme:not(:where(#grille)) > .r1 .prix { justify-content: center; margin: 16px 0 0; font-size: var(--t14); line-height: 1.5; }
     .grille.rythme:not(:where(#grille)) > .r1 .prix s { font-size: var(--t13); }
     .grille.rythme:not(:where(#grille)) > .r1 .nuances { justify-content: center; margin-top: 18px; padding: 0; }
-    .grille.rythme:not(:where(#grille)) > .r1 .nuance { width: 14px; height: 14px; }
+    .grille.rythme:not(:where(#grille)) > .r1 .nuance { width: 18px; height: 18px; }
     .grille.rythme:not(:where(#grille)) > .r1 .decouvrir { display: inline-block; margin: 26px 0 0; }
     .grille.rythme:not(:where(#grille)) > .r1 .coeur { right: calc(50% + 7px); opacity: 1; }
     .grille.rythme:not(:where(#grille)) > .r1.droite .coeur { right: 4px; }
@@ -638,7 +640,6 @@ html.cabine-prete div.essayage { display: block; margin: 10px 0 0; }
 .accordeon .contenu p { margin: 0 0 12px; }
 .accordeon .contenu strong { font-weight: 600; color: #000; }
 .accordeon .contenu .ref { margin: 0; color: #8c8c8c; font-size: var(--t12); letter-spacing: .08em; text-transform: uppercase; }
-.officielle { padding: 26px 0 0; }
 .famille { margin: 96px 0 80px; }
 @media (max-width: 991px) {
     .fiche { grid-template-columns: minmax(0, 1fr); }
@@ -675,7 +676,7 @@ html.cabine-prete div.essayage { display: block; margin: 10px 0 0; }
 .mesures tbody th { font-weight: 600; }
 .mesures tbody tr:hover { background: #fafafa; }
 /* Guide des tailles : un onglet par type d'article (hauts, pantalons, chaussures), chacun avec son dessin à
-   repères (lettres de marwa.com), son tableau et ses conseils de mesure */
+   repères (lettres de Marwa), son tableau et ses conseils de mesure */
 .gt-onglets { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 0 0 26px; border-bottom: 1px solid var(--trait); }
 .gt-onglets button { margin: 0 0 -1px; padding: 0 0 12px; border-bottom: 1px solid transparent; color: var(--gris); font-size: var(--t11); letter-spacing: .08em; text-transform: uppercase; transition: color .2s ease, border-color .2s ease; }
 .gt-onglets button[aria-selected="true"] { border-bottom-color: var(--encre); color: var(--encre); }
@@ -977,7 +978,6 @@ html.cabine-prete #barre .gauche .vers-cabine {
     /* la suite de l'accueil : moins d'air entre les blocs que sur grand écran */
     .bloc { margin: 56px 0; }
     #selection { padding-top: 40px; }
-    .mention { margin: -24px 0 56px; }
 }
 @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
     .v-traits .la b { animation: v-remplit 5.5s linear both; }
@@ -1516,6 +1516,7 @@ img.perdue { visibility: hidden; }                    /* photo introuvable aprè
 .tailles-carte { display: none; }
 @media (min-width: 768px) and (hover: hover) and (pointer: fine) {
     .tailles-carte { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
+    .nuances.une { display: flex; }
     /* la rangée garde sa place le temps de lire la fiche : la liste ne change pas sous la souris */
     .tailles-carte:not([data-ci]):not([data-repli]) { visibility: hidden; }
     .taille-carte {

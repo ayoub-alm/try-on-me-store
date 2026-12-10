@@ -139,7 +139,7 @@
     }
 
     /* ---------- Cartes et grilles ---------- */
-    /* Tailles d'une carte, à la souris (12/2026) : les vraies tailles de Marwa (relevé de marwa.com), écrites et rangées
+    /* Tailles d'une carte, à la souris (12/2026) : les vraies tailles de Marwa, écrites et rangées
        comme sur la fiche ; une taille épuisée dans la couleur montrée est barrée. Un clic met la pièce au panier dans
        cette couleur et cette taille, comme sur la fiche. */
     const taillesCarte = (liste, dispo = null) => liste.map((t) => {
@@ -172,7 +172,7 @@
         const essai = `data-vto-product="${chargeCabine(a, c.i)}" aria-label="Essayer ${esc(a.n)} en cabine d'essayage"`;
         const nuances = a.c.length > 1
             ? `<div class="nuances">${a.c.slice(0, 5).map((x, i) => `<button type="button" class="nuance" style="${styleCouleur(x.h, x.n)}" data-nuance="${i}" aria-pressed="${i === ci}" aria-label="${esc(x.l)}" title="${esc(x.l)}"></button>`).join('')}${a.c.length > 5 ? `<span class="reste">+${a.c.length - 5}</span>` : ''}</div>`
-            : '';
+            : `<div class="nuances une"><span class="nuance" style="${styleCouleur(c.h, c.n)}" role="img" aria-label="Couleur : ${esc(c.l)}" title="${esc(c.l)}"></span></div>`;
         /* téléphone : les photos de la pièce se balaient au doigt (les suivantes arrivent quand la carte approche de
            l'écran) ; souris : une seule photo, la seconde au survol */
         const vues = vuesCarte(c);
@@ -444,7 +444,12 @@
         page = { nom: 'accueil' };
         const selection = cat.selection.map((s) => ({ a: parRef.get(s.s), c: s.c })).filter((s) => s.a);
         const dejaVus = new Set(selection.map((s) => s.a.s));
-        const nouveautes = cat.articles.filter((a) => a.f.includes('nouveautes') && !dejaVus.has(a.s)).slice(0, 8);
+        /* à l'accueil, seulement des pièces à plusieurs couleurs avec au moins deux photos dans chacune (demande
+           d'Achraf du 10/12/2026) ; les hauts d'abord, puis les bas */
+        const vitrine = (a) => a.c.length > 1 && a.c.slice(0, 5).every((c) => c.j && c.j !== c.i);
+        const bas = (a) => a.k === 'pantalons' || a.k === 'jeans';
+        const nouveautes = cat.articles.filter((a) => a.f.includes('nouveautes') && !dejaVus.has(a.s) && vitrine(a))
+            .sort((x, y) => bas(x) - bas(y)).slice(0, 8);
         const rayons = RAYONS_ACCUEIL.map((id) => {
             const f = parFamille.get(id);
             const a = cat.articles.find((x) => x.k === id && !dejaVus.has(x.s)) || cat.articles.find((x) => x.k === id);
@@ -464,8 +469,7 @@
 <section class="bloc" aria-labelledby="t-nouveautes">
  <div class="tete voile"><h2 id="t-nouveautes">Shoppez les nouveautés</h2><a class="lien" href="#/boutique/nouveautes">Voir tout</a></div>
  <div class="grille">${nouveautes.map((a) => carte(a)).join('')}</div>
-</section>
-<p class="mention note">${esc(cat.releve)} Prix et disponibilités à ces dates.</p>`;
+</section>`;
 
         /* deux dessins : celui du téléphone, et à l'ordinateur l'accueil de midi (la page est redessinée quand la
            fenêtre passe d'une taille à l'autre, voir le démarrage) */
@@ -1632,14 +1636,13 @@ ${n
         const details = f.details.filter(([e]) => !MATIERES.test(e));
         const matieres = f.details.filter(([e]) => MATIERES.test(e));
         const entretien = (f.entretien || []).filter((t) => /\s/.test(String(t).trim()));
-        const volets = [['Détails', `${paragraphes(details)}<p class="ref">Référence : ${esc(f.sku)}</p>`, true]];
+        const volets = [['Détails', `${paragraphes(details)}<p class="ref">Référence : ${esc(f.sku)}</p>`, false]];   // fermé au départ (10/12/2026)
         if (matieres.length || entretien.length) volets.push(['Matières', `${paragraphes(matieres)}${entretien.length ? `<p><strong>Entretien :</strong> ${esc(entretien.join(' · '))}</p>` : ''}`, false]);
         if (f.idees.length) volets.push(['Idées de tenue', paragraphes(f.idees), false]);
 
         const meme = cat.articles.filter((x) => x.k === a.k);
         const rang = meme.indexOf(a);
         const voisins = [...meme.slice(rang + 1), ...meme.slice(0, Math.max(0, rang))].slice(0, 8);
-        const officiel = typeof f.officiel === 'string' && f.officiel.startsWith('https://www.marwa.com/') ? f.officiel : '';
 
         main.innerHTML = `<div class="fiche">
 <div class="galerie">
@@ -1663,7 +1666,6 @@ ${n
  <div class="essayage"><button type="button" class="bouton clair grand" data-vto-product="${chargeCabine(a, photos[0].f)}">${icone('cabine')}<span>Essayer virtuellement</span></button><p class="note">Voyez cet article sur vous, en direct avec votre caméra.</p></div>
  <div class="liens-fiche"><button type="button" data-panneau="livraison">Détails de livraison</button><button type="button" class="envie" data-favori="${esc(a.s)}" aria-pressed="${aime}">${aime ? "Retirer de ma liste d'envie" : "Ajouter à ma liste d'envie"}</button></div>
  <div class="accordeon">${volets.map(([titre, corps, ouvert]) => `<details${ouvert ? ' open' : ''}><summary>${titre}<i></i></summary><div class="contenu">${corps}</div></details>`).join('')}</div>
- ${officiel ? `<p class="officielle"><a class="lien" href="${esc(officiel)}" target="_blank" rel="noopener">Voir cet article sur marwa.com</a></p>` : ''}
 </div>
 </div>
 ${voisins.length ? `<section class="famille" aria-labelledby="t-famille">
@@ -2118,8 +2120,8 @@ ${panier.length ? `<div class="partage">
     }
 
     /* ---------- Aide, guide des tailles, livraison ---------- */
-    /* Guide des tailles : mesures et lettres de marwa.com, tableau de sa fiche article (SIZE.png, mai 2023), qui
-       corrige l'image d'avril 2022 encore affichée sur sa page « Guide des tailles ». Une lettre est la même sur le
+    /* Guide des tailles : mesures et lettres de Marwa, tableau de ses fiches articles (SIZE.png, mai 2023), qui
+       corrige l'image d'avril 2022 de son ancien guide des tailles. Une lettre est la même sur le
        dessin, dans le tableau et dans son conseil ; un repère touché s'éclaire partout. */
     const MESURES = {
         A: ['Tour de taille', "Mesurez à l'endroit le plus fin de la taille, sans serrer."],
@@ -2138,7 +2140,7 @@ ${panier.length ? `<div class="partage">
     ];
     const reperes = (lettres) => lettres.map((l) => [l, ...MESURES[l]]);
     const colonnes = (lettres) => TAILLES_MARWA.map(([t, eq, ...v]) => [t, eq, ...lettres.map((l) => v['ABCD'.indexOf(l)])]);
-    // marwa.com n'a pas de guide des pointures (sa fiche chaussure montre le tableau des vêtements) : longueur du pied
+    // Marwa n'a pas encore de guide des pointures (ses fiches chaussures montraient le tableau des vêtements) : longueur du pied
     // tirée de la pointure de Paris, pointure = (longueur du pied + 1 cm) × 1,5
     const longueurPied = (p) => (p / 1.5 - 1).toFixed(1).replace(/\.0$/, '').replace('.', ',');
     const NOTE_CORPS = 'Mesures du corps, en centimètres ; elles peuvent varier légèrement selon le modèle.';
