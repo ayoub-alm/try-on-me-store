@@ -166,6 +166,8 @@ class Shell
             '<link rel="stylesheet" href="styles.css">' => '<link rel="stylesheet" href="' . $e($asset('styles.css')) . '">',
             '<script src="app.js"></script>'
                 => '<script src="' . $e($asset('app.js')) . '" data-magento="' . $e($json) . '"></script>',
+            '<link rel="stylesheet" href="bulles/bulles.css">'
+                => '<link rel="stylesheet" href="' . $e($asset('bulles/bulles.css')) . '">',
             self::DEMO_NOTE => self::STORE_NOTE,
         ]);
     }

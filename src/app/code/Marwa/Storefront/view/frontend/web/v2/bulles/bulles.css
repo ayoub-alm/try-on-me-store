@@ -1,0 +1,52 @@
+/*
+ * Les bulles flottantes du site, en bas à droite (10/12/2026, demandes d'Achraf). Feuille à part, chargée après
+ * styles.css, pour ne pas toucher à styles.css (retouché ailleurs en même temps).
+ * - Bouton WhatsApp, comme sur l'ancien site : il ouvre une conversation avec le compte WhatsApp Business de Marwa
+ *   (+212 660 745 631), message déjà écrit : « Bonjour MARWA, j'ai besoin d'aide concernant un article ou ma
+ *   commande. » Le lien est dans index.html (#bulle-whatsapp). En vert WhatsApp (#25d366, la couleur de la marque),
+ *   à la demande d'Achraf du 10/12 vers 16 h ; c'est la seule couleur ajoutée ici.
+ * - Pastille « Essayer en direct » (#bulle-cabine, dessinée dans styles.css), même demande : plus grande (60 px de
+ *   haut au lieu de 52) et un reflet de lumière qui la traverse toutes les 4 s, avec un halo, pour attirer l'œil.
+ */
+
+/* ---------- WhatsApp ---------- */
+#bulle-whatsapp {
+    position: fixed; z-index: 869; right: 16px; bottom: calc(76px + var(--bas, 0px)); display: grid; place-items: center;
+    width: 48px; height: 48px; border-radius: 50%; background: #25d366; color: #fff;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, .22);
+    transition: transform .45s var(--glisse), opacity .3s ease, bottom .45s var(--glisse);
+}
+#bulle-whatsapp svg { width: 26px; height: 26px; fill: currentColor; }
+#bulle-whatsapp:hover { transform: translateY(-3px); }
+#bulle-whatsapp:focus-visible { outline: 2px solid #25d366; outline-offset: 3px; }
+/* ordinateur : à la place de la pastille « Essayer en direct », juste au-dessus d'elle quand elle est là */
+@media (min-width: 768px) {
+    #bulle-whatsapp { right: 26px; bottom: 26px; width: 52px; height: 52px; }
+    #bulle-whatsapp svg { width: 28px; height: 28px; }
+    html.cabine-prete:not(.cabine-en-vue):not(.vto-open) body:not(.sans-bulle) #bulle-whatsapp { bottom: 98px; }
+}
+/* la cabine en direct ouverte, ou un tiroir, le menu, une photo agrandie : il s'efface, comme la pastille */
+html.vto-open #bulle-whatsapp, body:has(dialog[open]) #bulle-whatsapp { opacity: 0; transform: translateY(18px); pointer-events: none; }
+
+/* ---------- Pastille « Essayer en direct » (ordinateur) : plus grande, et un reflet de lumière ---------- */
+@media (min-width: 768px) {
+    html.cabine-prete #bulle-cabine {
+        --bc-fond: #000; --bc-reflet: rgba(255, 255, 255, .55); --bc-halo: rgba(0, 0, 0, .32);
+        height: 60px; gap: 12px; padding: 0 28px 0 24px; font-size: var(--t12); letter-spacing: .12em;
+        background: linear-gradient(110deg, transparent 38%, var(--bc-reflet) 50%, transparent 62%) 100% 0 / 260% 100% no-repeat, var(--bc-fond);
+    }
+    /* pages sombres : la pastille est blanche (styles.css), le reflet gris et le halo blanc */
+    html.nuit #bulle-cabine { --bc-fond: #fff; --bc-reflet: rgba(0, 0, 0, .16); --bc-halo: rgba(255, 255, 255, .55); }
+    #bulle-cabine svg { width: 22px; height: 22px; }
+    #bulle-cabine .nombre-cabine { min-width: 18px; height: 18px; border-radius: 9px; font-size: 11px; }
+}
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+    html.cabine-prete #bulle-cabine { animation: bc-reflet 4s ease-in-out infinite, bc-halo 4s ease-out infinite; }
+    html.cabine-en-vue #bulle-cabine, html.vto-open #bulle-cabine, body.sans-bulle #bulle-cabine, body:has(dialog[open]) #bulle-cabine { animation: none; }
+}
+/* le reflet traverse la pastille de gauche à droite en un peu plus d'une seconde, le halo part en même temps */
+@keyframes bc-reflet { 0%, 55% { background-position: 100% 0; } 85%, 100% { background-position: 0% 0; } }
+@keyframes bc-halo {
+    0%, 55% { box-shadow: 0 12px 34px rgba(0, 0, 0, .26), 0 0 0 1px rgba(255, 255, 255, .24), 0 0 0 0 var(--bc-halo); }
+    95%, 100% { box-shadow: 0 12px 34px rgba(0, 0, 0, .26), 0 0 0 1px rgba(255, 255, 255, .24), 0 0 0 16px transparent; }
+}
