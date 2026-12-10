@@ -17,7 +17,7 @@
     --gris: #6f6f6f;
     --trait: #e6e6e6;
     --doux: #f4f4f4;
-    --solde: #eb5757;
+    --solde: #15803d;              /* vert des remises : prix soldé, étiquette de remise (Achraf, 10/12/2026) */
     --h: 76px;
     --marge: 24px;
     --logo: 5.1452;
@@ -287,6 +287,8 @@ body.interieur main { padding-top: var(--h); }
     padding: 3px 7px 2px; background: rgba(255, 255, 255, .92); color: #000;
     font-size: var(--t10); letter-spacing: .06em; text-transform: uppercase; line-height: 1.5; pointer-events: none;
 }
+/* remise : en blanc et en gras sur le vert des remises, bien visible comme chez les concurrents (Achraf, 10/12/2026) */
+.etiquette.remise { background: var(--solde); color: #fff; font-weight: 700; }
 .essai-carte {
     display: none; align-items: center; gap: 6px; height: calc(var(--t10) * 1.5 + 5px); padding: 0 6px; background: rgba(255, 255, 255, .92); color: #000;
     font-size: var(--t10); letter-spacing: .06em; text-transform: uppercase; line-height: 1.5; pointer-events: auto;
@@ -593,7 +595,8 @@ button.puce:hover { border-color: #000; background: #000; color: #fff; }
 .fiche h1 { margin: 0 0 18px; font-size: clamp(26px, 2.5vw, 42px); line-height: 1.12; letter-spacing: .005em; text-transform: uppercase; }
 .prix-fiche { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; padding: 0 0 30px 2px; border-bottom: 1px solid var(--trait); font-size: 22px; line-height: 1.2; }
 .prix-fiche s { order: 2; color: #8c8c8c; font-size: 17px; }
-.prix-fiche .solde { color: #b3261e; }
+.prix-fiche .solde { color: var(--solde); }
+.prix-fiche .remise { order: 3; align-self: center; padding: 3px 8px 2px; background: var(--solde); color: #fff; font-size: 13px; font-weight: 700; letter-spacing: .04em; line-height: 1.5; }
 .choix { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; padding: 24px 0; border-bottom: 1px solid var(--trait); }
 .choix .nom-choix { font-size: 18px; line-height: 1.2; }
 .choix .valeur { color: #8c8c8c; font-size: var(--t12); letter-spacing: .1em; text-transform: uppercase; }

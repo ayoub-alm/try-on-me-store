@@ -166,7 +166,8 @@
         /* liste d'un rayon à l'ordinateur : 3 photos par ligne dès 1 200 px, 2 en dessous ; le téléphone garde ses rangées */
         if (o.liste) largeurs = `(min-width:1200px) 34vw, (min-width:768px) 50vw, ${rang === 1 ? '100vw' : rang === 3 ? '34vw' : '50vw'}`;
         const delai = o.place ? ` style="transition-delay:${o.place * 80}ms"` : '';
-        const etiquette = enPromo(a) ? `-${Math.round((1 - a.o / a.p) * 100)} %` : (a.f.includes('nouveautes') ? 'Nouveau' : '');
+        const remise = enPromo(a) ? Math.round((1 - a.o / a.p) * 100) : 0;
+        const etiquette = remise ? `-${remise}\u00a0%` : (a.f.includes('nouveautes') ? 'Nouveau' : '');
         const aime = favoris.has(a.s);
         const coeur = `data-favori="${esc(a.s)}" aria-pressed="${aime}" aria-label="${aime ? 'Retirer des favoris' : 'Ajouter aux favoris'}"`;
         const essai = `data-vto-product="${chargeCabine(a, c.i)}" aria-label="Essayer ${esc(a.n)} en cabine d'essayage"`;
@@ -175,7 +176,7 @@
             : `<div class="nuances une"><span class="nuance" style="${styleCouleur(c.h, c.n)}" role="img" aria-label="Couleur : ${esc(c.l)}" title="${esc(c.l)}"></span></div>`;
         /* téléphone : les photos de la pièce se balaient au doigt (les suivantes arrivent quand la carte approche de
            l'écran) ; souris : une seule photo, la seconde au survol */
-        const vues = vuesCarte(c);
+        const vues = o.fond && !ETROIT.matches ? [c.i] : vuesCarte(c);
         const tailles = a.t && a.t.length
             ? `<div class="tailles-carte" role="group" aria-label="Tailles">${taillesCarte(a.t)}</div>`
             : '';
@@ -184,7 +185,7 @@
         const fond = o.fond ? `<img class="fond" src="${photo(c.i, 'p')}" alt="" aria-hidden="true" loading="lazy" decoding="async">` : '';
         return `<article class="${classes}" data-ref="${esc(a.s)}" data-ci="${ci}"${delai}>
 <a class="cadre" href="${lien}" tabindex="-1" aria-hidden="true"${c.j ? ` data-autre="${esc(c.j)}"` : ''}><span class="defile${vues.length > 1 ? ' multi' : ''}" data-glisse>${vues.map((v) => imageCarte(v, largeurs)).join('')}</span>${fond}<span class="points">${pointsPhotos(vues.length)}</span></a>
-<div class="coin"><button type="button" class="essai-carte" ${essai}>${icone('cabine')}<span>Essayer</span></button>${etiquette ? `<span class="etiquette">${etiquette}</span>` : ''}</div>
+<div class="coin"><button type="button" class="essai-carte" ${essai}>${icone('cabine')}<span>Essayer</span></button>${etiquette ? `<span class="etiquette${remise ? ' remise' : ''}">${etiquette}</span>` : ''}</div>
 <button type="button" class="coeur" ${coeur}>${icone('coeur')}</button>
 <div class="infos"><a class="nom" href="${lien}">${esc(a.n)}</a><p class="prix">${blocPrix(a)}</p>${nuances}${tailles}${rang === 1 ? `<p class="suite-carte"><a class="lien decouvrir" href="${lien}" tabindex="-1" aria-hidden="true">Découvrir</a><button type="button" class="lien essai-lien" ${essai}>Essayer en direct</button></p>` : ''}</div>
 </article>`;
@@ -193,6 +194,10 @@
     const imageCarte = (base, largeurs) => `<img src="${photo(base, 'p')}" srcset="${photo(base, 'p')} 480w, ${photo(base, 'g')} 769w" sizes="${largeurs}" alt="" loading="lazy" decoding="async" width="480" height="720" data-f="${esc(base)}">`;
     const pointsPhotos = (n, la = 0) => (n > 1 ? Array.from({ length: n }, (_, k) => `<i${k === la ? ' class="la"' : ''}></i>`).join('') : '');
     const vuesCarte = (c) => (plusieursPhotos() && c.j && c.j !== c.i ? [c.i, c.j] : [c.i]);
+    /* À l'ordinateur, une carte de « La sélection » (photo entière, côtés remplis par sa copie floue) garde une seule
+       photo, la seconde au survol, même quand le navigateur se dit tactile : sinon ses photos à balayer du téléphone
+       s'y affichaient coupées, séparées par des bandes floues (vu par Achraf le 10/12/2026). Le téléphone garde les siennes. */
+    const photoSeule = (c) => !ETROIT.matches && Boolean(c && c.querySelector('img.fond'));
 
     /* Les autres photos de la pièce (dos, détail) sont dans sa fiche : elles rejoignent la carte quand elle approche
        de l'écran, sans rien charger pour les cartes jamais vues. */
@@ -335,7 +340,7 @@
             if (observateur) observateur.observe(c);
             else c.classList.remove('voile');
         }
-        if (plusieursPhotos()) for (const c of $$('.carte', racine)) attendrePhotos(c);
+        if (plusieursPhotos()) for (const c of $$('.carte', racine)) if (!photoSeule(c)) attendrePhotos(c);
     }
 
     function monterGrille({ articles, teintes = null, couleurs = null, reprise = 0 }) {
@@ -437,6 +442,33 @@
         return petite ? `<img class="fond" src="${ACTIFS}campagne/${nom}-${petite}.webp" alt="" aria-hidden="true" loading="lazy" decoding="async">` : '';
     }
 
+    /* Couleur montrée par chaque carte d'une vitrine de l'accueil (4 cartes par ligne à l'ordinateur) : la même
+       couleur deux fois coûte le plus, puis la même famille dans une ligne, puis juste au-dessus, puis ailleurs ; à
+       égalité, la couleur principale de la pièce. */
+    function couleursVariees(articles, parLigne = 4) {
+        const prises = [];
+        return articles.map((a, p) => {
+            let choix = 0;
+            let mieux = Infinity;
+            a.c.slice(0, 5).forEach((c, k) => {
+                let cout = k;
+                prises.forEach((x, q) => {
+                    if (x.l === c.l || x.h === c.h) cout += 100;
+                    if (!(x.g || []).some((g) => (c.g || []).includes(g))) return;
+                    cout += 10;
+                    if (Math.floor(q / parLigne) === Math.floor(p / parLigne)) cout += 50;
+                    if (q === p - parLigne) cout += 30;
+                });
+                if (cout < mieux) {
+                    mieux = cout;
+                    choix = k;
+                }
+            });
+            prises.push(a.c[choix]);
+            return choix;
+        });
+    }
+
     const selection0 = () => cat.selection.map((s) => parRef.get(s.s)).find(Boolean);
     let vueCabine = null;            // observe l'écran de la cabine sur l'accueil
 
@@ -450,6 +482,9 @@
         const bas = (a) => a.k === 'pantalons' || a.k === 'jeans';
         const nouveautes = cat.articles.filter((a) => a.f.includes('nouveautes') && !dejaVus.has(a.s) && vitrine(a))
             .sort((x, y) => bas(x) - bas(y)).slice(0, 8);
+        /* une couleur par carte, sans répéter une couleur dans une ligne ni d'une ligne à l'autre : les bas des
+           ensembles reprenaient les quatre couleurs des hauts de la ligne du dessus (remarque d'Achraf du 10/12/2026) */
+        const teintesNouveautes = couleursVariees(nouveautes);
         const rayons = RAYONS_ACCUEIL.map((id) => {
             const f = parFamille.get(id);
             const a = cat.articles.find((x) => x.k === id && !dejaVus.has(x.s)) || cat.articles.find((x) => x.k === id);
@@ -468,7 +503,7 @@
 
 <section class="bloc" aria-labelledby="t-nouveautes">
  <div class="tete voile"><h2 id="t-nouveautes">Shoppez les nouveautés</h2><a class="lien" href="#/boutique/nouveautes">Voir tout</a></div>
- <div class="grille">${nouveautes.map((a) => carte(a)).join('')}</div>
+ <div class="grille">${nouveautes.map((a, i) => carte(a, { couleur: teintesNouveautes[i] })).join('')}</div>
 </section>`;
 
         /* deux dessins : celui du téléphone, et à l'ordinateur l'accueil de midi (la page est redessinée quand la
@@ -922,7 +957,7 @@ ${promos ? `<div class="filtre"><h3>Offres</h3><label><input type="checkbox" nam
         const cadre = $('.cadre', c);
         const defile = $('.defile', cadre);
         const premiere = $('img', defile);
-        const vues = vuesCarte(a.c[i]);
+        const vues = photoSeule(c) ? [a.c[i].i] : vuesCarte(a.c[i]);
         c.dataset.ci = String(i);
         delete c.dataset.photos;
         defile.innerHTML = vues.map((v) => imageCarte(v, premiere ? premiere.sizes : '50vw')).join('');
@@ -944,7 +979,7 @@ ${promos ? `<div class="filtre"><h3>Offres</h3><label><input type="checkbox" nam
         }
         /* la cabine essaie la couleur affichée ; les autres photos de cette couleur rejoignent la carte */
         for (const b of $$('[data-vto-product]', c)) b.setAttribute('data-vto-product', donneesCabine(a, a.c[i].i));
-        if (plusieursPhotos()) {
+        if (plusieursPhotos() && !photoSeule(c)) {
             if (observateurPhotos) observateurPhotos.unobserve(c);
             attendrePhotos(c);
         }
@@ -1653,7 +1688,7 @@ ${n
 <div class="resume">
  <ol class="fil"><li><a href="#/">Accueil</a></li>${famille ? `<li><a href="#/boutique/${fichier(famille.id)}">${esc(famille.nom)}</a></li>` : ''}<li aria-current="page">${esc(a.n)}</li></ol>
  <h1>${esc(a.n)}</h1>
- <p class="prix-fiche">${promo ? `<span class="solde">${prix(f.promo)}</span><s><span class="sr">au lieu de </span>${prix(f.prix)}</s>` : `<span>${prix(f.prix)}</span>`}</p>
+ <p class="prix-fiche">${promo ? `<span class="solde">${prix(f.promo)}</span><s><span class="sr">au lieu de </span>${prix(f.prix)}</s><span class="remise">-${Math.round((1 - f.promo / f.prix) * 100)}\u00a0%</span>` : `<span>${prix(f.prix)}</span>`}</p>
  <div class="choix"><span class="nom-choix">Couleur</span><span class="valeur">${esc(c.libelle)}</span>
   <div class="options" role="group" aria-label="Couleur">${f.couleurs.map((x, i) => `<button type="button" class="pastille" style="${styleCouleur(x.hex, x.nuancier)}" data-couleur="${i}" aria-pressed="${i === ci}" aria-label="${esc(x.libelle)}" title="${esc(x.libelle)}"></button>`).join('')}</div>
  </div>
