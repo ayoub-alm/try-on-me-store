@@ -44,6 +44,7 @@
        agrandie). « Étroit » suit la largeur de l'écran, « tactile » le doigt. */
     const ETROIT = matchMedia('(max-width: 767px)');
     const TACTILE = matchMedia('(hover: none), (pointer: coarse)').matches;
+    const SOURIS = matchMedia('(min-width: 768px) and (hover: hover) and (pointer: fine)');   // là où les cartes montrent leurs tailles
     const plusieursPhotos = () => TACTILE || ETROIT.matches;
 
     const memoire = {
@@ -138,6 +139,14 @@
     }
 
     /* ---------- Cartes et grilles ---------- */
+    /* Tailles d'une carte, à la souris (12/2026) : les vraies tailles de Marwa (relevé de marwa.com), écrites et rangées
+       comme sur la fiche ; une taille épuisée dans la couleur montrée est barrée. Un clic met la pièce au panier dans
+       cette couleur et cette taille, comme sur la fiche. */
+    const taillesCarte = (liste, dispo = null) => liste.map((t) => {
+        const ok = !dispo || Boolean(dispo[t]);
+        const dite = t === 'TU' ? 'Taille unique' : `Taille ${t}`;
+        return `<button type="button" class="taille-carte" data-taille-carte="${esc(t)}"${ok ? '' : ' disabled'} aria-label="${esc(dite)}${ok ? ', ajouter au panier' : ', épuisée'}">${esc(t)}</button>`;
+    }).join('');
     function carte(a, o = {}) {
         let ci = Number.isInteger(o.couleur) ? o.couleur : 0;
         if (o.teintes && o.teintes.size) {
@@ -154,6 +163,8 @@
         else if (rang === 2) largeurs = '50vw';
         else if (rang === 3) largeurs = '34vw';
         else if (rang === 4) largeurs = '(min-width:768px) 25vw, 50vw';
+        /* liste d'un rayon à l'ordinateur : 3 photos par ligne dès 1 200 px, 2 en dessous ; le téléphone garde ses rangées */
+        if (o.liste) largeurs = `(min-width:1200px) 34vw, (min-width:768px) 50vw, ${rang === 1 ? '100vw' : rang === 3 ? '34vw' : '50vw'}`;
         const delai = o.place ? ` style="transition-delay:${o.place * 80}ms"` : '';
         const etiquette = enPromo(a) ? `-${Math.round((1 - a.o / a.p) * 100)} %` : (a.f.includes('nouveautes') ? 'Nouveau' : '');
         const aime = favoris.has(a.s);
@@ -165,6 +176,9 @@
         /* téléphone : les photos de la pièce se balaient au doigt (les suivantes arrivent quand la carte approche de
            l'écran) ; souris : une seule photo, la seconde au survol */
         const vues = vuesCarte(c);
+        const tailles = a.t && a.t.length
+            ? `<div class="tailles-carte" role="group" aria-label="Tailles">${taillesCarte(a.t)}</div>`
+            : '';
         /* « La sélection » de l'accueil, à l'ordinateur : la photo entière à la hauteur de l'écran, ses côtés remplis
            par une copie floue d'elle-même (comme les deux premières photos de l'accueil) ; masquée ailleurs */
         const fond = o.fond ? `<img class="fond" src="${photo(c.i, 'p')}" alt="" aria-hidden="true" loading="lazy" decoding="async">` : '';
@@ -172,7 +186,7 @@
 <a class="cadre" href="${lien}" tabindex="-1" aria-hidden="true"${c.j ? ` data-autre="${esc(c.j)}"` : ''}><span class="defile${vues.length > 1 ? ' multi' : ''}" data-glisse>${vues.map((v) => imageCarte(v, largeurs)).join('')}</span>${fond}<span class="points">${pointsPhotos(vues.length)}</span></a>
 <div class="coin"><button type="button" class="essai-carte" ${essai}>${icone('cabine')}<span>Essayer</span></button>${etiquette ? `<span class="etiquette">${etiquette}</span>` : ''}</div>
 <button type="button" class="coeur" ${coeur}>${icone('coeur')}</button>
-<div class="infos"><a class="nom" href="${lien}">${esc(a.n)}</a><p class="prix">${blocPrix(a)}</p>${nuances}${rang === 1 ? `<p class="suite-carte"><a class="lien decouvrir" href="${lien}" tabindex="-1" aria-hidden="true">Découvrir</a><button type="button" class="lien essai-lien" ${essai}>Essayer en direct</button></p>` : ''}</div>
+<div class="infos"><a class="nom" href="${lien}">${esc(a.n)}</a><p class="prix">${blocPrix(a)}</p>${nuances}${tailles}${rang === 1 ? `<p class="suite-carte"><a class="lien decouvrir" href="${lien}" tabindex="-1" aria-hidden="true">Découvrir</a><button type="button" class="lien essai-lien" ${essai}>Essayer en direct</button></p>` : ''}</div>
 </article>`;
     }
 
@@ -309,6 +323,8 @@
                 if (e.isIntersecting) {
                     e.target.classList.remove('voile');
                     observateur.unobserve(e.target);
+                    // la grande carte d'une rangée seule montre ses tailles sans survol : elles arrivent avec elle
+                    if (e.target.matches('.carte.r1') && !e.target.closest('#grille')) preparerTailles(e.target);
                 }
             }
         }, { rootMargin: '0px 0px -5% 0px' })
@@ -340,6 +356,7 @@
             const r = vue === 'rythme' ? rangee(debut + k, liste.articles.length) : {};
             return carte(a, {
                 ...r,
+                liste: vue === 'rythme',
                 teintes: liste.teintes,
                 couleur: liste.couleurs ? liste.couleurs.get(a.s) : undefined,
             });
@@ -916,11 +933,79 @@ ${promos ? `<div class="filtre"><h3>Offres</h3><label><input type="checkbox" nam
         else delete cadre.dataset.autre;
         for (const l of $$('a[href^="#/article/"]', c)) l.setAttribute('href', lienArticle(a.s, i));
         for (const n of $$('.nuance', c)) n.setAttribute('aria-pressed', String(n === bouton));
+        const boite = $('.tailles-carte', c);            // les tailles suivent la couleur montrée
+        if (boite) {
+            delete boite.dataset.ci;
+            preparerTailles(c);
+        }
         /* la cabine essaie la couleur affichée ; les autres photos de cette couleur rejoignent la carte */
         for (const b of $$('[data-vto-product]', c)) b.setAttribute('data-vto-product', donneesCabine(a, a.c[i].i));
         if (plusieursPhotos()) {
             if (observateurPhotos) observateurPhotos.unobserve(c);
             attendrePhotos(c);
+        }
+    }
+
+    /* La fiche d'une pièce, demandée une seule fois même quand la souris repasse sur la carte */
+    const fichesEnCours = new Map();
+    function ficheUnique(ref) {
+        if (fiches.has(ref)) return Promise.resolve(fiches.get(ref));
+        if (!fichesEnCours.has(ref)) fichesEnCours.set(ref, chargerFiche(ref).finally(() => fichesEnCours.delete(ref)));
+        return fichesEnCours.get(ref);
+    }
+
+    /* Au survol (ou au clavier) : toutes les tailles de la pièce, celles qui manquent dans la couleur montrée barrées */
+    async function preparerTailles(c) {
+        if (!SOURIS.matches) return;
+        const boite = $('.tailles-carte', c);
+        const a = boite && parRef.get(c.dataset.ref);
+        const ci = Number(c.dataset.ci) || 0;
+        if (!a || boite.dataset.ci === String(ci)) return;
+        let f = null;
+        try {
+            f = await ficheUnique(a.s);
+        } catch { /* fiche absente : on garde les tailles du catalogue */ }
+        const coul = f && f.couleurs && f.couleurs[ci];
+        if (!c.isConnected || (Number(c.dataset.ci) || 0) !== ci) return;
+        if (!coul || !coul.tailles || !(f.tailles || []).length) {
+            boite.dataset.repli = '1';                 // les tailles en stock du catalogue se montrent alors
+            return;
+        }
+        boite.innerHTML = taillesCarte(f.tailles, coul.tailles);
+        boite.dataset.ci = String(ci);
+    }
+
+    /* Une taille touchée sur une carte : la pièce va au panier dans la couleur montrée, comme depuis la fiche */
+    async function ajouterDepuisCarte(bouton) {
+        const c = bouton.closest('.carte');
+        const a = c && parRef.get(c.dataset.ref);
+        const taille = bouton.dataset.tailleCarte;
+        if (!a || !taille || bouton.disabled || c.dataset.ajout) return;
+        const ci = Number(c.dataset.ci) || 0;
+        c.dataset.ajout = '1';                           // un ajout à la fois depuis une même carte
+        try {
+            let f = null;
+            try {
+                f = await ficheUnique(a.s);
+            } catch { /* fiche absente : la page de l'article prend le relais */ }
+            const coul = f && f.couleurs && f.couleurs[ci];
+            if (!coul || !coul.tailles) {
+                parLien = true;
+                location.hash = lienArticle(a.s, ci);
+            } else if (!coul.tailles[taille]) {
+                preparerTailles(c);
+                annoncer(`${taille === 'TU' ? 'Taille unique' : `Taille ${taille}`} épuisée dans cette couleur`);
+            } else if (MAGENTO) {
+                await ajouterMagento({ ref: a.s, couleur: ci, taille, f });
+            } else {
+                const ligne = panier.find((l) => l.s === a.s && l.c === ci && l.t === taille);
+                if (ligne) ligne.q = Math.min(9, ligne.q + 1);
+                else panier.push({ s: a.s, c: ci, t: taille, q: 1 });
+                enregistrerPanier();
+                ouvrirTiroir('panier');
+            }
+        } finally {
+            delete c.dataset.ajout;
         }
     }
 
@@ -1972,9 +2057,10 @@ ${panier.length ? `<div class="partage">
         return synchro;
     }
 
-    async function ajouterMagento() {
-        const { ref, couleur: ci, taille, f } = page;
-        for (const b of $$('[data-ajouter]', main)) b.disabled = true;
+    async function ajouterMagento(o = page) {
+        const { ref, couleur: ci, taille, f } = o;
+        const depuisFiche = o === page;                 // depuis une carte, le bouton de la fiche ouverte ne bouge pas
+        if (depuisFiche) for (const b of $$('[data-ajouter]', main)) b.disabled = true;
         try {
             const p = await lirePont();
             const produit = p.produits[ref];
@@ -1995,7 +2081,7 @@ ${panier.length ? `<div class="partage">
             console.error(erreur);
             annoncer("Cet article n'a pas pu être ajouté au panier");
         }
-        if (page.nom === 'article' && page.ref === ref) for (const b of $$('[data-ajouter]', main)) b.disabled = false;
+        if (depuisFiche && page.nom === 'article' && page.ref === ref) for (const b of $$('[data-ajouter]', main)) b.disabled = false;
     }
 
     async function quantiteMagento(i, quantite, retour) {
@@ -2243,10 +2329,10 @@ ${sections.map(([id, titre, corps]) => `<section class="rubrique" id="aide-${id}
             apercuRecherche(piste);
             return;
         }
-        if (e.type === 'pointerover' && e.pointerType === 'mouse') {
-            const c = t.closest('.carte');
-            if (c) secondePhoto($('.cadre', c));
-        }
+        const c = t.closest('.carte');
+        if (!c) return;
+        if (e.type === 'pointerover' && e.pointerType === 'mouse') secondePhoto($('.cadre', c));
+        preparerTailles(c);                            // souris ou clavier ; rien là où les tailles ne s'affichent pas
     }
 
     /* Téléphone : « Ajouter au panier » sans taille choisie fait monter les tailles */
@@ -2399,6 +2485,7 @@ ${page.guide ? '<p class="suite-feuille"><button type="button" class="lien" data
         else if ('fermerLoupe' in d) loupe.close();
         else if ('loupe' in d) tournerLoupe(Number(d.loupe));
         else if ('favori' in d) basculerFavori(d.favori);
+        else if ('tailleCarte' in d) ajouterDepuisCarte(el);
         else if ('nuance' in d) changerNuance(el);
         else if ('vue' in d) changerVue(d.vue);
         else if ('oter' in d) oterFiltre(d.oter, d.valeur);

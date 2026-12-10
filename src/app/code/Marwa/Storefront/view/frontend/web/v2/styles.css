@@ -335,24 +335,24 @@ html.cabine-prete .essai-carte { display: inline-flex; }
 }
 /* La rangée d'un seul article : la photo sur une moitié, le nom et le prix sur l'autre, un côté puis l'autre */
 @media (min-width: 768px) {
-    .grille.rythme > .r4 { grid-column: span 3; }
-    .grille.rythme > .r1 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 6px; align-items: center; }
-    .grille.rythme > .r1 .cadre { grid-column: 1; grid-row: 1; }
-    .grille.rythme > .r1 .infos {
+    .grille.rythme:not(:where(#grille)) > .r4 { grid-column: span 3; }
+    .grille.rythme:not(:where(#grille)) > .r1 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 6px; align-items: center; }
+    .grille.rythme:not(:where(#grille)) > .r1 .cadre { grid-column: 1; grid-row: 1; }
+    .grille.rythme:not(:where(#grille)) > .r1 .infos {
         grid-column: 2; grid-row: 1; position: static; opacity: 1; transform: none; background: none;
         padding: 32px clamp(24px, 6vw, 120px); text-align: center;
     }
-    .grille.rythme > .r1.droite .cadre { grid-column: 2; }
-    .grille.rythme > .r1.droite .infos { grid-column: 1; }
-    .grille.rythme > .r1 .nom { display: block; font-size: clamp(20px, 2.1vw, 34px); font-weight: 300; line-height: 1.15; letter-spacing: .02em; text-transform: uppercase; }
-    .grille.rythme > .r1 .prix { justify-content: center; margin: 16px 0 0; font-size: var(--t14); line-height: 1.5; }
-    .grille.rythme > .r1 .prix s { font-size: var(--t13); }
-    .grille.rythme > .r1 .nuances { justify-content: center; margin-top: 18px; padding: 0; }
-    .grille.rythme > .r1 .nuance { width: 14px; height: 14px; }
-    .grille.rythme > .r1 .decouvrir { display: inline-block; margin: 26px 0 0; }
-    .grille.rythme > .r1 .coeur { right: calc(50% + 7px); opacity: 1; }
-    .grille.rythme > .r1.droite .coeur { right: 4px; }
-    .grille.rythme > .r1.droite .coin { left: calc(50% + 13px); }
+    .grille.rythme:not(:where(#grille)) > .r1.droite .cadre { grid-column: 2; }
+    .grille.rythme:not(:where(#grille)) > .r1.droite .infos { grid-column: 1; }
+    .grille.rythme:not(:where(#grille)) > .r1 .nom { display: block; font-size: clamp(20px, 2.1vw, 34px); font-weight: 300; line-height: 1.15; letter-spacing: .02em; text-transform: uppercase; }
+    .grille.rythme:not(:where(#grille)) > .r1 .prix { justify-content: center; margin: 16px 0 0; font-size: var(--t14); line-height: 1.5; }
+    .grille.rythme:not(:where(#grille)) > .r1 .prix s { font-size: var(--t13); }
+    .grille.rythme:not(:where(#grille)) > .r1 .nuances { justify-content: center; margin-top: 18px; padding: 0; }
+    .grille.rythme:not(:where(#grille)) > .r1 .nuance { width: 14px; height: 14px; }
+    .grille.rythme:not(:where(#grille)) > .r1 .decouvrir { display: inline-block; margin: 26px 0 0; }
+    .grille.rythme:not(:where(#grille)) > .r1 .coeur { right: calc(50% + 7px); opacity: 1; }
+    .grille.rythme:not(:where(#grille)) > .r1.droite .coeur { right: 4px; }
+    .grille.rythme:not(:where(#grille)) > .r1.droite .coin { left: calc(50% + 13px); }
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
     .cadre img { transition: transform 1.2s cubic-bezier(.2, .7, .1, 1); }
@@ -1133,9 +1133,9 @@ html:not(.cabine-prete) .bandeau .si-cabine { display: none; }
 [data-glisse].tire * { pointer-events: none; }
 .essai-lien { display: none; }
 @media (min-width: 768px) {
-    .grille.rythme > .r1 .suite-carte { display: flex; justify-content: center; align-items: baseline; gap: 28px; margin: 26px 0 0; }
-    .grille.rythme > .r1 .decouvrir { margin: 0; }
-    html.cabine-prete .grille.rythme > .r1 .essai-lien { display: inline-block; }
+    .grille.rythme:not(:where(#grille)) > .r1 .suite-carte { display: flex; justify-content: center; align-items: baseline; gap: 28px; margin: 26px 0 0; }
+    .grille.rythme:not(:where(#grille)) > .r1 .decouvrir { margin: 0; }
+    html.cabine-prete .grille.rythme:not(:where(#grille)) > .r1 .essai-lien { display: inline-block; }
 }
 /* Accueil de l'ordinateur : comme à midi, titres de section discrets et grande carte sans « Essayer en direct » */
 @media (min-width: 768px) {
@@ -1489,12 +1489,49 @@ img.perdue { visibility: hidden; }                    /* photo introuvable aprè
     .page:has(> .grille.rythme) { max-width: calc(var(--colonne) + 2 * var(--marge)); }
     .bloc:has(> .grille.rythme) { max-width: var(--colonne); }
     /* la grande carte : son texte suit la largeur de la colonne, plus celle de l'écran */
-    .grille.rythme > .r1 .infos { padding: 32px clamp(20px, 10%, 72px); }
-    .grille.rythme > .r1 .nom { font-size: clamp(20px, 1.6vw, 30px); }
+    .grille.rythme:not(:where(#grille)) > .r1 .infos { padding: 32px clamp(20px, 10%, 72px); }
+    .grille.rythme:not(:where(#grille)) > .r1 .nom { font-size: clamp(20px, 1.6vw, 30px); }
     #grille:not(.rythme) { grid-template-columns: repeat(auto-fill, minmax(min(max(200px, calc(var(--haut-photo) * .4)), 30%), 1fr)); }
 }
 @media (min-width: 992px) {
     .fiche { grid-template-columns: min(calc(var(--haut-fiche) * 2 / 3), 58%) minmax(340px, 600px); justify-content: center; }
+}
+
+/* ---------- Listes des rayons à l'ordinateur : grandes photos régulières, 2 à 3 par ligne (12/2026) ----------
+   Demande d'Achraf (10/12/2026) : « Nouveautés » (et les autres listes : rayons, recherche, favoris) en grandes photos
+   régulières, 2 à 3 par ligne, au lieu des rangées 1, 2, 1, 3, 1, 2, 1, 4 dans la colonne centrée. Dès 768 px de large :
+   2 photos par ligne, 3 dès 1 200 px ; chaque photo garde au plus la hauteur visible de l'écran (demande du 09/12), la
+   liste s'élargit d'autant. La petite grille, le téléphone et l'accueil ne changent pas. */
+@media (min-width: 768px) {
+    #grille.rythme { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #grille.rythme > .carte { grid-column: auto; }
+    #grille.rythme .suite-carte { display: none; }
+}
+@media (min-width: 1200px) {
+    .page:has(> #grille.rythme) { --colonne: max(560px, calc(var(--haut-photo) * 2 + 12px)); }
+    #grille.rythme { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* Tailles d'une carte, à la souris et dès 768 px : les vraies tailles de Marwa, comme sur la fiche, dans le bandeau blanc
+   du survol sous le prix et les couleurs ; une taille épuisée dans la couleur montrée est barrée. */
+.tailles-carte { display: none; }
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+    .tailles-carte { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
+    /* la rangée garde sa place le temps de lire la fiche : la liste ne change pas sous la souris */
+    .tailles-carte:not([data-ci]):not([data-repli]) { visibility: hidden; }
+    .taille-carte {
+        min-width: 30px; height: 30px; padding: 0 4px; border: 1px solid #e3e3e3; border-radius: 15px; background: #fff;
+        font-size: var(--t11); font-weight: 500; letter-spacing: .02em; line-height: 28px; text-align: center;
+        transition: border-color .15s ease;
+    }
+    .taille-carte:hover:not([disabled]), .taille-carte:focus-visible { border-color: #000; }
+    .taille-carte[disabled] {
+        color: #c9c9c9; border-color: #efefef; cursor: not-allowed;
+        background: linear-gradient(to top left, transparent calc(50% - .6px), #dedede 50%, transparent calc(50% + .6px)) #fff;
+    }
+    .grille.rythme:not(:where(#grille)) > .r1 .tailles-carte { justify-content: center; margin-top: 18px; }
+    /* petite grille (4 à 6 photos par ligne) : ronds plus serrés, les 9 tailles d'un jean tiennent sur une ligne */
+    #grille:not(.rythme) .tailles-carte { gap: 4px; margin-top: 8px; }
+    #grille:not(.rythme) .taille-carte { min-width: 26px; height: 26px; padding: 0 3px; border-radius: 13px; line-height: 24px; }
 }
 
 /* ---------- Accueil de l'ordinateur en plein écran (10/12/2026) ----------
