@@ -1,0 +1,55 @@
+{
+  "releve": "2026-12-10",
+  "en_ligne": true,
+  "note": "Cinq tenues composées avec de vrais articles du catalogue Marwa (catalogue.json du site). Chaque pièce : référence (s) et couleur (c, libellé du catalogue). Noms, prix, tailles et photos sont lus dans le catalogue au moment de l'affichage. « masque » : look pas encore montré, tant que son image d'attente et sa vidéo ne sont pas dans videos/ (ôter la ligne quand elles y sont). « video »: false : look montré avec sa seule image d'attente, tant que sa vidéo n'est pas faite. « en_ligne » : false, la section ne se montre que sur un site d'essai (localhost, 127.0.0.1) ; true, aussi en production, seulement sur accord d'Achraf.",
+  "looks": [
+    {
+      "id": "look1",
+      "nom": "Camel et noir",
+      "pieces": [
+        { "s": "M946H27", "c": "Camel" },
+        { "s": "BL2391-A-H27", "c": "Noir" },
+        { "s": "P2602H27", "c": "Noir" },
+        { "s": "CHBL96H27", "c": "Noir" }
+      ]
+    },
+    {
+      "id": "look2",
+      "nom": "Tailleur et rouge",
+      "pieces": [
+        { "s": "V1506H27", "c": "Noir" },
+        { "s": "P2601H27", "c": "Noir" },
+        { "s": "ECHFRER101H27", "c": "Rouge" },
+        { "s": "CHBL24H27", "c": "Bordeaux" }
+      ]
+    },
+    {
+      "id": "look3",
+      "nom": "Cuir et denim",
+      "pieces": [
+        { "s": "V1504H27", "c": "Noir" },
+        { "s": "CH1939H27", "c": "Ivoire" },
+        { "s": "PJDEMOCUH27", "c": "Brut" },
+        { "s": "CHBL73H27", "c": "Noir" }
+      ]
+    },
+    {
+      "id": "look4",
+      "nom": "Ivoire et carreaux",
+      "pieces": [
+        { "s": "R5508H27", "c": "Ivoire" },
+        { "s": "ECHFRER18H27", "c": "Beige" },
+        { "s": "CHBL96H27", "c": "Marron" }
+      ]
+    },
+    {
+      "id": "look5",
+      "nom": "Kaki et bordeaux",
+      "pieces": [
+        { "s": "PULOLENAH27", "c": "Beige" },
+        { "s": "J425H27", "c": "Kaki" },
+        { "s": "CHABOT25H27", "c": "Bordeaux foncé" }
+      ]
+    }
+  ]
+}

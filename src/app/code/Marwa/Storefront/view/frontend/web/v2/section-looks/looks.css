@@ -1,0 +1,139 @@
+/*
+ * Section « Les looks » de l'accueil, et son tiroir « Le look » (10/12/2026, public/section-looks/).
+ * Mêmes valeurs que styles.css du site : couleurs (--encre, --gris, --trait, --doux, --solde), tailles de texte
+ * (--t10 à --t14), marges (--marge), courbe (--glisse). Aucune couleur nouvelle.
+ */
+
+/* ---------- La rangée de vidéos ---------- */
+.looks-pause {
+    display: inline-flex; align-items: center; justify-content: center; align-self: center;
+    width: 32px; height: 32px; margin: -6px -6px -6px auto; transition: opacity .2s ease;
+}
+.looks-pause:hover { opacity: .6; }
+.looks-pause svg { width: 18px; height: 18px; }
+.looks-pause .lk-lire, .looks-pause[data-pause="true"] .lk-arret { display: none; }
+.looks-pause[data-pause="true"] .lk-lire { display: block; }
+html.looks-sans-mouvement .looks-pause { display: none; }
+
+/* même grille que la piste des rayons : 5 vidéos de front à l'ordinateur, la suivante qui dépasse au téléphone */
+.looks-piste {
+    display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 8px) / 5); gap: 2px;
+    overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; overscroll-behavior-x: contain;
+}
+.looks-piste::-webkit-scrollbar { display: none; }
+@media (max-width: 1199px) { .looks-piste { grid-auto-columns: calc((100% - 6px) / 4); } }
+@media (max-width: 991px) { .looks-piste { grid-auto-columns: calc((100% - 2px) / 2.4); } }
+@media (max-width: 480px) { .looks-piste { grid-auto-columns: 62%; } }
+
+/* une tuile : la vidéo, puis le nom. Le bouton du nom couvre toute la tuile (un clic n'importe où ouvre le look
+   complet) ; le bandeau des pièces passe au-dessus, pour que la photo d'une pièce mène à son article */
+.looks-piste .look { position: relative; display: flex; flex-direction: column; min-width: 0; text-align: left; scroll-snap-align: start; transition: opacity .8s ease, transform .8s var(--glisse); }
+.look-ouvrir { display: block; width: 100%; }
+.look-ouvrir::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.look-ouvrir:focus-visible { outline: none; }
+.look-ouvrir:focus-visible::after { outline: 1px solid currentColor; outline-offset: -1px; }
+.looks-piste .look:nth-child(5n+2) { transition-delay: .07s; }
+.looks-piste .look:nth-child(5n+3) { transition-delay: .14s; }
+.looks-piste .look:nth-child(5n+4) { transition-delay: .21s; }
+.looks-piste .look:nth-child(5n+5) { transition-delay: .28s; }
+.look-cadre { order: -1; position: relative; display: block; aspect-ratio: 9 / 16; background: var(--doux); overflow: hidden; }
+.look-vue { position: absolute; inset: 0; display: block; }
+.look-vue > img, .look-vue > video {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top;
+}
+.look-vue > video { opacity: 0; transition: opacity .4s ease; }
+.look-vue > video.joue { opacity: 1; }
+
+/* Un look sans vidéo respire, comme les photos de l'accueil : sa photo avance et recule lentement, à l'écran
+   seulement ; le bouton pause l'arrête avec les vidéos */
+@keyframes lk-respire { from { transform: scale(1); } to { transform: scale(1.1); } }
+@media (prefers-reduced-motion: no-preference) {
+    .look.fixe .look-vue > img { transform-origin: 50% 28%; animation: lk-respire 6s ease-in-out infinite alternate paused; }
+    .look.fixe.en-vue .look-vue > img { animation-play-state: running; }
+    .looks.en-pause .look.fixe .look-vue > img { animation-play-state: paused; }
+}
+
+/* Souris : un panneau de verre dépoli monte dans la vidéo, avec les photos des pièces du look (chacune mène à son
+   article ; elles arrivent l'une après l'autre) et le bouton « Voir le look complet ». Il flotte à 8 px des bords de
+   la vidéo et ne touche plus le nom du look (Achraf, 10/12 vers 16 h : le bandeau blanc collé au titre « pas joli »,
+   « un style plus futuriste »). Pas de zoom au survol : une vidéo agrandie peu à peu se redessine à chaque image à
+   une taille nouvelle et tremble (vu par Achraf le 10/12). Au clavier, le panneau vient avec le focus. */
+.look-pieces { display: none; }
+@media (hover: hover) and (pointer: fine) {
+    .look-pieces {
+        position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 2; display: grid; gap: 8px; padding: 8px;
+        background: rgba(255, 255, 255, .9); border: 1px solid rgba(255, 255, 255, .6);
+        box-shadow: 0 18px 40px -16px rgba(0, 0, 0, .45);
+        opacity: 0; visibility: hidden; transform: translateY(16px);
+        transition: opacity .35s ease, transform .55s var(--glisse), visibility 0s linear .55s;
+    }
+    @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+        .look-pieces { background: rgba(255, 255, 255, .34); -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); }
+    }
+    .looks-piste .look:hover .look-pieces { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+    .looks-piste .look:has(:focus-visible) .look-pieces { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+    .looks-piste.tire .look .look-pieces { opacity: 0; visibility: hidden; transform: translateY(16px); }
+    .look-vignettes { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+    /* les photos arrivent l'une après l'autre, puis le bouton */
+    .look-piece, .look-voir { opacity: 0; transform: translateY(10px); transition: opacity .3s ease, transform .5s var(--glisse); }
+    .look-piece:nth-child(2) { --i: 1; }
+    .look-piece:nth-child(3) { --i: 2; }
+    .look-piece:nth-child(4) { --i: 3; }
+    .look-piece:nth-child(5) { --i: 4; }
+    .looks-piste .look:hover .look-piece { opacity: 1; transform: none; transition-delay: calc(70ms + var(--i, 0) * 50ms); }
+    .looks-piste .look:has(:focus-visible) .look-piece { opacity: 1; transform: none; transition-delay: calc(70ms + var(--i, 0) * 50ms); }
+    .looks-piste .look:hover .look-voir { opacity: 1; transform: none; transition-delay: .26s; }
+    .looks-piste .look:has(:focus-visible) .look-voir { opacity: 1; transform: none; transition-delay: .26s; }
+    .look-piece { display: block; }
+    .look-piece img {
+        display: block; width: 100%; height: auto; aspect-ratio: 2 / 3; object-fit: cover; background: var(--doux);
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, .6); transition: transform .35s var(--glisse), box-shadow .35s ease;
+    }
+    .look-piece:hover img { transform: translateY(-3px); box-shadow: 0 0 0 1px #fff, 0 10px 18px -8px rgba(0, 0, 0, .5); }
+    .look-piece:focus-visible { outline: 1px solid currentColor; outline-offset: 1px; }
+    .look-voir {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; height: 36px;
+        padding: 0 12px; background: var(--encre); color: #fff; font-size: var(--t10); letter-spacing: .16em;
+        text-transform: uppercase; white-space: nowrap;
+    }
+    .look-voir svg { flex: none; width: 18px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.2; transition: transform .35s var(--glisse); }
+    .look-voir:hover svg { transform: translateX(4px); }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
+    .look-pieces, .look-piece, .look-voir, .look-piece:hover img, .look-voir:hover svg { transform: none !important; }
+}
+.look-nom, .look-suite { display: block; padding: 0 10px; }
+.look-nom { margin: 10px 0 0; font-size: var(--t11); letter-spacing: .06em; text-transform: uppercase; }
+.look-suite { margin: 2px 0 0; color: var(--gris); font-size: var(--t11); letter-spacing: .04em; }
+/* pas de soulignement au survol : le panneau suffit, et deux lignes soulignées l'une sur l'autre n'étaient pas jolies */
+.look-ouvrir:focus-visible .look-nom { text-decoration: underline; text-underline-offset: 3px; }
+/* ordinateur : comme « La sélection », la rangée se cale sous l'en-tête quand on s'arrête près d'elle */
+@media (hover: hover) and (pointer: fine) and (min-width: 768px) {
+    #looks { scroll-snap-align: start; scroll-margin-top: var(--h); }
+}
+@media (max-width: 767px) {
+    .look-nom, .look-suite { padding: 0 4px; }
+}
+
+/* ---------- Le tiroir « Le look » (le tiroir du site : à droite à l'ordinateur, il monte du bas au téléphone) ---------- */
+.lk-tete { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; align-items: end; margin: 0 0 22px; }
+.lk-media { position: relative; aspect-ratio: 9 / 16; background: var(--doux); overflow: hidden; }
+.lk-media img, .lk-media video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+.lk-nom { font-size: var(--t14); letter-spacing: .04em; text-transform: uppercase; line-height: 1.3; }
+.lk-compte { margin: 4px 0 0; }
+.lk-total { display: flex; justify-content: space-between; gap: 12px; margin: 14px 0 0; padding: 12px 0 0; border-top: 1px solid var(--trait); font-size: var(--t12); }
+.lk-pieces { border-top: 1px solid var(--trait); }
+.lk-piece { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--trait); }
+.lk-piece .cadre { aspect-ratio: 2 / 3; }
+.lk-piece .nom { font-size: var(--t12); }
+.lk-couleur { margin: 2px 0 0; color: var(--gris); font-size: var(--t11); }
+.lk-tailles { margin: 6px 0 0; color: var(--gris); font-size: var(--t11); letter-spacing: .02em; }
+.lk-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 10px 0 0; }
+.lk-actions .essai-lien { display: none; }
+html.cabine-prete .lk-actions .essai-lien { display: inline-flex; align-items: center; gap: 6px; }
+.lk-actions .essai-lien svg { width: 16px; height: 16px; }
+.lk-mention { margin: 18px 0 0; }
+@media (max-width: 767px) {
+    .lk-tete { grid-template-columns: 76px minmax(0, 1fr); gap: 14px; margin-bottom: 16px; }
+    .lk-piece { grid-template-columns: 78px minmax(0, 1fr); gap: 14px; padding: 14px 0; }
+}
